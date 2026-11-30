@@ -144,7 +144,15 @@
   }
 
   function getImageDimensions(imagePath) {
-    return IMAGE_DIMENSIONS[imagePath] || [605, 807];
+    if (!imagePath) return [605, 807];
+    if (IMAGE_DIMENSIONS[imagePath]) return IMAGE_DIMENSIONS[imagePath];
+    const filename = String(imagePath).split('/').pop();
+    for (const key in IMAGE_DIMENSIONS) {
+      if (key.endsWith('/' + filename) || key === filename) {
+        return IMAGE_DIMENSIONS[key];
+      }
+    }
+    return [605, 807];
   }
 
   // --- ACESSIBILIDADE: FOCUS TRAP E RESTAURAÇÃO DE FOCO ---

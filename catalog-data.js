@@ -25,7 +25,7 @@
       variants: 'Cores variadas sob consulta',
       dimensions: '',
       theme: 'estrela',
-      image: 'assets/products/estrela-sensorial.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/estrela-sensorial.jpg',
       desc: 'Estrela geométrica em espiral com movimento tátil relaxante para estimulação e foco.'
     },
     {
@@ -41,7 +41,7 @@
       variants: 'Kit com caixinha, molho, macarrão, carne, tomate e garfo',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/kit-macarrao-sensorial.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/kit-macarrao-sensorial.jpg',
       desc: 'Kit lúdico completo de comidinha em impressão 3D com massa, molho, acompanhamentos e utensílios.'
     },
     {
@@ -57,7 +57,7 @@
       variants: 'Cores personalizadas',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/varinha-polvo.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/varinha-polvo.jpg',
       desc: 'Varinha em espiral com polvinho deslizante e estrela no topo para coordenação visual e motora.'
     },
     {
@@ -73,7 +73,7 @@
       variants: 'Rosa | Lilás',
       dimensions: '',
       theme: 'estrela',
-      image: 'assets/products/bailarinas.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/bailarinas.jpg',
       desc: 'Bailarinas articuladas com saia em anéis concêntricos retráteis em impressão 3D.'
     },
     {
@@ -89,7 +89,7 @@
       variants: 'Lilás e outras cores',
       dimensions: '',
       theme: 'estrela',
-      image: 'assets/products/estrela-flexivel.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/estrela-flexivel.jpg',
       desc: 'Estrela malhada totalmente articulada e flexível ao toque.'
     },
     {
@@ -105,7 +105,7 @@
       variants: 'Arco-íris | Bicolor | Pink Metálico',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/cubo-infinito.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/cubo-infinito.jpg',
       desc: 'Cubo infinito articulado em impressão 3D para concentração e estímulo tátil.'
     },
     {
@@ -121,7 +121,7 @@
       variants: 'Amarelo | Azul Tiffany | Laranja',
       dimensions: '',
       theme: 'estrela',
-      image: 'assets/products/mini-estrela-giratoria.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/mini-estrela-giratoria.jpg',
       desc: 'Mini estrela em espiral com haste giratória para movimento contínuo e coordenação fina.'
     },
     {
@@ -137,7 +137,7 @@
       variants: 'Acabamento bicolor silk',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/dragao-articulado.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/dragao-articulado.jpg',
       desc: 'Dragão 3D totalmente articulado com escamas detalhadas e movimento fluido.'
     },
     {
@@ -153,7 +153,7 @@
       variants: 'Bicolor Turquesa/Amarelo',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/cubo-do-desafio.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/cubo-do-desafio.jpg',
       desc: 'Cubo geométrico dobrável e transformável para exploração espacial e coordenação.'
     },
     {
@@ -169,7 +169,7 @@
       variants: 'Tabuleiro + blocos + cartas de desafio',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/desafio-do-presente.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/desafio-do-presente.jpg',
       desc: 'Atividade lógica de sequenciamento e pareamento visual com blocos coloridos e cartelas.'
     },
     {
@@ -185,7 +185,7 @@
       variants: 'Peça única desmontável em espiral',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/quebra-cabeca-maca.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/quebra-cabeca-maca.jpg',
       desc: 'Quebra-cabeça 3D em formato de maçã com rosca interna e encaixe de camadas.'
     },
     {
@@ -201,7 +201,7 @@
       variants: 'Tabuleiro dobrável com fichas vermelhas e amarelas',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/ligue-4.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/ligue-4.jpg',
       desc: 'Clássico desafio de estratégia em 3D para trabalhar atenção, planejamento e raciocínio lógico.'
     },
     {
@@ -217,7 +217,7 @@
       variants: 'Tabuleiro + dado + porquinhos 3D',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/jogo-contando-porcos.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/jogo-contando-porcos.jpg',
       desc: 'Atividade de contagem e quantidades com porquinhos em 3D, tabuleiro e dado numérico.'
     },
     {
@@ -233,7 +233,7 @@
       variants: 'Base gangorra + conjunto de dinossauros',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/dino-equilibrio.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/dino-equilibrio.jpg',
       desc: 'Conjunto de equilíbrio e coordenação motora fina com dinossauros coloridos sobre base gangorra.'
     },
     {
@@ -249,7 +249,7 @@
       variants: 'Tabuleiro 4x4 com peças giratórias de setas',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/jogo-da-direcao.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/jogo-da-direcao.jpg',
       desc: 'Peça para trabalhar lateralidade, orientação espacial, direções e cores.'
     },
     {
@@ -265,7 +265,7 @@
       variants: 'Caixa fechada + 6 garrafinhas coloridas',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/jogo-das-garrafas.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/jogo-das-garrafas.jpg',
       desc: 'Desafio de memória e dedução lógica de cores com garrafinhas coloridas.'
     },
     {
@@ -281,7 +281,7 @@
       variants: 'Base circular + cenouras + dado colorido',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/memoria-das-cenouras.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/memoria-das-cenouras.jpg',
       desc: 'Atividade de memória tátil e visual com cenouras encaixadas e dado de cores.'
     },
     {
@@ -297,7 +297,7 @@
       variants: 'Placa base + peças + parafusos + chave 3D',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/placa-de-parafusos.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/placa-de-parafusos.jpg',
       desc: 'Atividade motora de rosquear e montar formas geométricas com chave de fenda e parafusos em 3D.'
     },
     {
@@ -313,7 +313,7 @@
       variants: 'Tabuleiro deslizante + gabarito de cores',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/desafio-das-cores.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/desafio-das-cores.jpg',
       desc: 'Tabuleiro deslizante para reproduzir sequências de cores estimulando planejamento e atenção.'
     },
     {
@@ -329,7 +329,7 @@
       variants: 'Castelo Medieval + esferas + lançadores (4+ anos)',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/poco-do-castelo.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/poco-do-castelo.jpg',
       desc: 'Castelo de Medieval: atividade de estratégia, foco, coordenação motora fina e socialização com lançadores inclusos.'
     },
     {
@@ -345,7 +345,7 @@
       variants: '3 eixos geométricos com porcas coloridas',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/torre-parafuso.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/torre-parafuso.jpg',
       desc: 'Torre com três formatos geométricos (círculo, quadrado e hexágono) para rosquear, empilhar e classificar cores.'
     },
     {
@@ -361,7 +361,7 @@
       variants: 'Barraca Fruit Stand + roleta + pinça + caixote + frutas',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/feira-das-frutas.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/feira-das-frutas.jpg',
       desc: 'Conjunto completo Fruit Stand com pinça para trabalhar movimento de pinça, contagem, classificação e turnos.'
     },
     {
@@ -377,7 +377,7 @@
       variants: 'Blocos proporcionais de 1 a 10 com estojo',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/soma-dos-numerais.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/soma-dos-numerais.jpg',
       desc: 'Blocos numéricos proporcionais de 1 a 10 em 3D que permitem visualizar somas e equivalências pelo tamanho das peças.'
     },
     {
@@ -393,7 +393,7 @@
       variants: 'Azul | Verde Limão (modelo chaveiro)',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/mini-jogo-da-velha.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/mini-jogo-da-velha.jpg',
       desc: 'Mini tabuleiro portátil X e O com argola de chaveiro e peças giratórias.'
     },
     {
@@ -409,7 +409,7 @@
       variants: 'Tênis 3D com cadarço',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/treino-de-cadarco.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/treino-de-cadarco.jpg',
       desc: 'Tênis em impressão 3D para treino de autonomia infantil, coordenação bimanual e amarração de cadarço.'
     },
     {
@@ -425,7 +425,7 @@
       variants: 'Esqueleto articulado 3D',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/dino-esqueleto.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/dino-esqueleto.jpg',
       desc: 'Dinossauro esqueleto articulado ideal para estimulação tátil e imaginação.'
     },
     {
@@ -441,7 +441,7 @@
       variants: 'Tabuleiro de pinos + hastes + cartelas de letras',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/ligue-alfabeto.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/ligue-alfabeto.jpg',
       desc: 'Peça para alfabetização tátil e formação de letras por encaixe em pinos.'
     },
     {
@@ -457,7 +457,7 @@
       variants: 'Camadas empilháveis/rosqueáveis em 3D',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/hamburguer.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/hamburguer.jpg',
       desc: 'Hambúrguer 3D desmontável com pão, alface, tomate, queijo e carne para coordenação motora e sequenciamento.'
     },
     {
@@ -473,7 +473,7 @@
       variants: 'Kit com 3 cilindros texturizados (letras/números/formas)',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/kit-rolinhos.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/kit-rolinhos.jpg',
       desc: 'Kit com 3 rolinhos carimbo em alto-relevo para massinha, estimulação tátil e grafomotricidade.'
     },
     {
@@ -489,7 +489,7 @@
       variants: 'Estojo completo com discos giratórios de multiplicação',
       dimensions: '',
       theme: 'circulo',
-      image: 'assets/products/spinner-tabuada.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/spinner-tabuada.jpg',
       desc: 'Conjunto com estojo e discos giratórios em 3D para fixação lúdica e tátil da tabuada.'
     },
     {
@@ -505,7 +505,7 @@
       variants: 'Kit com 3 pinças ergonômicas (inclui jacarezinho)',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/kit-pincas.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/kit-pincas.jpg',
       desc: 'Trio de pinças ergonômicas em 3D para fortalecimento da musculatura da mão e pré-escrita.'
     },
     {
@@ -521,7 +521,7 @@
       variants: 'Princesa e Carruagem | Príncipe e Cavalinho | Tema personalizado',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/kit-pinturinha.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/kit-pinturinha.jpg',
       desc: 'Kit criativo com peças em 3D para colorir, mini paleta de tintas e pincel. Personalizamos com o tema de sua preferência.'
     },
     {
@@ -537,7 +537,7 @@
       variants: 'Acompanha base canelada, Sagrada Família, árvore e vela LED',
       dimensions: '20 cm (comprimento) x 15 cm (altura)',
       theme: 'prisma',
-      image: 'assets/products/natal-presepio-verdadeiro.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-presepio-verdadeiro.jpg',
       desc: 'Presépio em impressão 3D com base canelada, Sagrada Família, árvore com estrela e vela iluminada. Medidas: 20 cm x 15 cm.'
     },
     {
@@ -553,7 +553,7 @@
       variants: 'Bandeja canelada verde com letreiro ORE e confie, árvore e vela',
       dimensions: '20 cm (comprimento) x 15 cm (altura)',
       theme: 'prisma',
-      image: 'assets/products/natal-presepio-jesus.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-presepio-jesus.jpg',
       desc: 'Conjunto decorativo com bandeja canelada verde, letreiro "ORE e confie", imagem de Jesus, árvore e vela. Medidas: 20 cm x 15 cm.'
     },
     {
@@ -569,7 +569,7 @@
       variants: 'Bandeja vermelha + boneco + árvore + floco de neve + letreiro',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/natal-feliz-natal.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-feliz-natal.jpg',
       desc: 'Cenário decorativo em 3D com bandeja canelada vermelha, árvore, floco de neve e letreiro em relevo.'
     },
     {
@@ -585,7 +585,7 @@
       variants: 'Bandeja branca + letreiro ORE e confie + Jesus na cadeira de balanço',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/natal-de-fe-jesus.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-de-fe-jesus.jpg',
       desc: 'Peça afetiva com bandeja canelada branca, placa "ORE e confie" e imagem de Jesus sentado na cadeira de balanço.'
     },
     {
@@ -601,7 +601,7 @@
       variants: 'Bandeja branca + letreiro ORE e confie + Nossa Senhora + vela',
       dimensions: '',
       theme: 'cubo',
-      image: 'assets/products/natal-de-fe-nossa-senhora.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-de-fe-nossa-senhora.jpg',
       desc: 'Peça afetiva com bandeja canelada branca, placa "ORE e confie", imagem de Nossa Senhora e vela decorativa canelada.'
     },
     {
@@ -617,7 +617,7 @@
       variants: 'Bandeja marrom + árvore + vela + Jesus na cadeira de balanço',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/natal-sobre-jesus.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-sobre-jesus.jpg',
       desc: 'Conjunto decorativo com bandeja canelada marrom, árvore em camadas, vela luminosa e Jesus na cadeira de balanço.'
     },
     {
@@ -633,7 +633,7 @@
       variants: 'Personalizada com os nomes da sua família',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/natal-arvore-da-familia.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-arvore-da-familia.jpg',
       desc: 'Árvore da Família personalizada em 3D com os nomes desejados, acompanhada da Sagrada Família e porta-vela.'
     },
     {
@@ -649,7 +649,7 @@
       variants: 'Presépio completo com arco, estrela, Sagrada Família, Reis Magos e animais',
       dimensions: '',
       theme: 'prisma',
-      image: 'assets/products/natal-presepio-de-natal.jpg',
+      image: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/product-images/natal-presepio-de-natal.jpg',
       desc: 'Presépio completo em base canelada dupla com arco decorado, estrela, Sagrada Família, Três Reis Magos, ovelhas e burrinho.'
     }
   ];

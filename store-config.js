@@ -21,11 +21,11 @@
     whatsappPrimaryUrl: 'https://wa.me/5522999010771',
     whatsappSecondaryUrl: 'https://wa.me/5522997674063',
     email: 'gilmarlepre@hotmail.com',
-    logoPath: 'assets/logo-majulab.png',
+    logoPath: 'https://nyujlmquuasqngjzyeoa.supabase.co/storage/v1/object/public/site-assets/logo-majulab.png',
     siteUrl: 'https://majulab3d.com.br',
     newsletterEndpoint: '',
-    supabaseUrl: '',
-    supabaseAnonKey: '',
+    supabaseUrl: 'https://nyujlmquuasqngjzyeoa.supabase.co',
+    supabaseAnonKey: 'sb_publishable_kuRn2pmUHBV7LOaDX6FQvA_7td60sPR',
     supabaseStorageBucket: 'product-images',
     maxInstallments: 3
   });
