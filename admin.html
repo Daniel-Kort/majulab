@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo | Majú Lab 3D</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Área administrativa restrita de gerenciamento de catálogo, categorias, temas, campanhas e descontos da Majú Lab 3D.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+
+  <!-- Google Fonts: Plus Jakarta Sans e Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- ==================== GATE DE PROTEÇÃO DE ROTA (NÃO-ADMIN BLOQUEADO) ==================== -->
+  <section class="admin-auth-gate" id="admin-auth-gate" style="display: none;">
+    <div class="auth-gate-card">
+      <img src="assets/logo-majulab.png" alt="Logo Majú Lab 3D" class="auth-gate-logo">
+      <h2 id="auth-gate-title">Área Administrativa Restrita</h2>
+      <p class="auth-gate-subtitle" id="auth-gate-subtitle">
+        Faça login com uma conta de Administrador para gerenciar o catálogo da loja.
+      </p>
+
+      <div class="auth-gate-error" id="auth-gate-error" style="display: none;"></div>
+
+      <form class="auth-gate-form" id="admin-gate-form" onsubmit="event.preventDefault(); window.adminApp.handleGateLogin();">
+        <div>
+          <label for="gate-identifier">E-mail ou usuário administrador</label>
+          <input type="text" id="gate-identifier" placeholder="admin@majulab3d.com.br" required autocomplete="username">
+        </div>
+        <div>
+          <label for="gate-password">Senha</label>
+          <input type="password" id="gate-password" placeholder="Digite sua senha" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="auth-gate-btn">Entrar no Painel Admin</button>
+      </form>
+
+      <div id="auth-gate-forbidden-actions" style="display: none;">
+        <a href="index.html" class="auth-gate-btn" style="display:block; text-align:center;">Voltar para a Loja</a>
+      </div>
+
+      <a href="index.html" class="auth-gate-back" id="auth-gate-back-link">Voltar para a loja</a>
+
+      <div class="auth-gate-cnpj">
+        Majú Lab 3D • 70.136.621 JULIA LINHARES PEREIRA LEPRE<br>
+        CNPJ: 70.136.621/0001-82
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAINEL ADMINISTRATIVO (EXIBIDO APENAS PARA ADMIN) ==================== -->
+  <div class="admin-layout" id="admin-layout" style="display: none;">
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="sidebar-brand" title="Ir para a Loja (Modo Compra)">
+          <div class="brand-logo-icon">
+            <img src="assets/logo-majulab.png" alt="Logo Majú Lab 3D" class="admin-logo-img">
+          </div>
+          <div class="brand-info">
+            <span class="brand-name">Majú <span class="accent">Lab 3D</span></span>
+            <span class="brand-role">Painel do Lojista</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu Administrativo">
+        <div class="nav-section-title">Gerenciamento</div>
+        <ul>
+          <li>
+            <button type="button" class="nav-item active" data-view="products" onclick="window.adminApp.switchView('products')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Catálogo e Produtos</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-view="orders" onclick="window.adminApp.switchView('orders')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+              <span>Pedidos Confirmados</span>
+              <span class="nav-badge" id="nav-orders-badge">0</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-view="categories" onclick="window.adminApp.switchView('categories')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>Categorias</span>
+              <span class="nav-badge nav-badge-muted" id="nav-categories-badge">0</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-view="themes" onclick="window.adminApp.switchView('themes')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="13.5" cy="6.5" r="0.5"/><circle cx="17.5" cy="10.5" r="0.5"/><circle cx="8.5" cy="7.5" r="0.5"/><circle cx="6.5" cy="12.5" r="0.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+              <span>Temas</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-view="campaigns" onclick="window.adminApp.switchView('campaigns')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15 8 21 9 17 14 18 20 12 17 6 20 7 14 3 9 9 8 12 2"/></svg>
+              <span>Campanhas</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item" data-view="discounts" onclick="window.adminApp.switchView('discounts')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              <span>Descontos</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="nav-section-title">Ateliê e Loja</div>
+        <ul>
+          <li>
+            <a href="index.html" class="nav-item external-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span>Navegar na Loja (Compra)</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="user-avatar">JM</div>
+          <div class="user-details">
+            <span class="user-name" id="admin-user-name">Júlia &amp; Manuella</span>
+            <span class="user-status">Administradoras</span>
+          </div>
+        </div>
+        <div class="sidebar-cnpj-info">
+          CNPJ: 70.136.621/0001-82<br>
+          Bom Jesus do Itabapoana - RJ
+        </div>
+        <button type="button" class="btn-admin-logout" onclick="window.adminApp.handleLogout()">Sair da Conta</button>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="admin-main">
+      <!-- Barra Superior -->
+      <header class="admin-topbar">
+        <button type="button" class="mobile-toggle-btn" id="mobile-toggle-btn" aria-label="Abrir menu">
+          <span></span><span></span><span></span>
+        </button>
+
+        <div class="topbar-title-wrap">
+          <h1 class="page-title" id="admin-page-title">Catálogo e Cadastro de Produtos</h1>
+          <span class="page-subtitle" id="admin-page-subtitle">Gerencie produtos, categorias, temas, campanhas e descontos • CNPJ 70.136.621/0001-82</span>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="supabase-status-pill" id="supabase-status-badge" title="Status da integração com o banco de dados">Modo Local</span>
+          <a href="index.html" class="btn-store-link" title="Ir para a visão de compra da loja">
+            Ir para a Loja
+          </a>
+
+          <button type="button" class="btn-primary" id="btn-topbar-primary-action">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span id="btn-topbar-primary-label">Novo Produto 3D</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Grid de Indicadores (KPIs) -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon icon-teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Produtos Cadastrados</span>
+            <strong class="kpi-value" id="kpi-total-products">0</strong>
+            <span class="kpi-trend positive">Sincronizados com a loja</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon icon-orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Categorias Cadastradas</span>
+            <strong class="kpi-value" id="kpi-total-categories">0</strong>
+            <span class="kpi-trend" id="kpi-categories-note">0 categoria(s) ativa(s) na loja</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon icon-purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15 8 21 9 17 14 18 20 12 17 6 20 7 14 3 9 9 8 12 2"/></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Campanhas Ativas</span>
+            <strong class="kpi-value" id="kpi-active-campaigns">0</strong>
+            <span class="kpi-trend" id="kpi-campaign-note">Nenhuma campanha ativa</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          </div>
+          <div class="kpi-data">
+            <span class="kpi-label">Regras de Desconto</span>
+            <strong class="kpi-value" id="kpi-active-discounts">0</strong>
+            <span class="kpi-trend" id="kpi-discount-note">Preço médio: <span id="kpi-avg-price">R$ 0,00</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1: PRODUTOS ==================== -->
+      <section class="table-container-card admin-view" id="view-products">
+        <div class="table-header-bar">
+          <div class="search-filter-box">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="admin-search-input" placeholder="Buscar por título, SKU ou filamento...">
+            </div>
+
+            <div class="filter-dropdowns">
+              <select id="filter-category-select" aria-label="Filtrar por categoria"></select>
+
+              <select id="filter-status-select" aria-label="Filtrar por status">
+                <option value="all">Todos os Status</option>
+                <option value="pronta_entrega">Pronta Entrega</option>
+                <option value="sob_encomenda">Sob Encomenda</option>
+                <option value="esgotado">Esgotado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-header-actions">
+            <button type="button" class="btn-secondary" id="btn-reset-demo" title="Restaura os 40 produtos oficiais importados dos PDFs">
+              Restaurar Catálogo Oficial (40 itens)
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th width="70">Foto</th>
+                <th>Nome da Peça 3D / SKU</th>
+                <th>Categoria</th>
+                <th>Preço Anterior</th>
+                <th>Preço Venda</th>
+                <th>Selo</th>
+                <th>Status</th>
+                <th width="120" style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="products-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-table-state" id="empty-table-state" style="display: none;">
+          <h3>Nenhum produto encontrado</h3>
+          <p>Tente ajustar a busca ou cadastre uma nova criação em impressão 3D.</p>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openCreateModal()">Cadastrar Primeiro Produto</button>
+        </div>
+
+        <div class="table-footer-info">
+          <span id="table-count-label">Exibindo 0 produtos</span>
+          <span class="auto-save-badge">Sincronização automática ativa • CNPJ 70.136.621/0001-82</span>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: CATEGORIAS ==================== -->
+      <section class="table-container-card admin-view" id="view-categories" style="display: none;">
+        <div class="table-header-bar">
+          <div>
+            <h2 class="section-subtitle-heading">Gerenciamento de Categorias</h2>
+            <p class="section-subtitle-desc">Crie e organize as categorias exibidas na loja e no cadastro de produtos.</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openCategoryModal()">
+            + Cadastrar Nova Categoria
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Cor</th>
+                <th>Nome da Categoria</th>
+                <th>Identificador (Slug)</th>
+                <th>Descrição</th>
+                <th>Produtos Vinculados</th>
+                <th width="120" style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="categories-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="table-footer-info">
+          <span id="categories-count-label">0 categorias cadastradas</span>
+          <span class="auto-save-badge">Contagem atualizada em tempo real</span>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: PEDIDOS CONFIRMADOS ==================== -->
+      <section class="table-container-card admin-view" id="view-orders" style="display: none;">
+        <div class="table-header-bar">
+          <div class="search-filter-box">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="orders-search-input" placeholder="Buscar por código PED, cliente, telefone ou item...">
+            </div>
+
+            <div class="filter-dropdowns">
+              <select id="filter-order-status-select" aria-label="Filtrar pedidos por status">
+                <option value="all">Todos os Status</option>
+                <option value="confirmado">Confirmado</option>
+                <option value="em_producao">Em Produção</option>
+                <option value="enviado">Enviado</option>
+                <option value="concluido">Concluído</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-header-actions">
+            <button type="button" class="btn-secondary" id="btn-refresh-orders">
+              Atualizar Lista
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Pedido / Data</th>
+                <th>Cliente / WhatsApp</th>
+                <th>Itens Confirmados</th>
+                <th>Pagamento / Total</th>
+                <th>Status</th>
+                <th width="110" style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-table-state" id="empty-orders-state" style="display: none;">
+          <h3>Nenhum pedido confirmado encontrado</h3>
+          <p>Somente pedidos validados após a etapa de confirmação explícita do cliente aparecem nesta fila.</p>
+        </div>
+
+        <div class="table-footer-info">
+          <span id="orders-count-label">Exibindo 0 pedidos confirmados</span>
+          <span class="auto-save-badge" id="orders-revenue-label">Rascunhos e carrinhos abandonados são filtrados automaticamente</span>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: TEMAS ==================== -->
+      <section class="table-container-card admin-view" id="view-themes" style="display: none;">
+        <div class="table-header-bar">
+          <div>
+            <h2 class="section-subtitle-heading">Gerenciamento de Temas Ilustrados</h2>
+            <p class="section-subtitle-desc">Cadastre temas visuais alternativos para produtos sem foto ou coleções personalizadas.</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openThemeModal()">
+            + Cadastrar Novo Tema
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th width="70">Prévia</th>
+                <th>Nome do Tema</th>
+                <th>Forma Geométrica</th>
+                <th>Cores</th>
+                <th>Descrição</th>
+                <th width="120" style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="themes-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: CAMPANHAS ==================== -->
+      <section class="table-container-card admin-view" id="view-campaigns" style="display: none;">
+        <div class="table-header-bar">
+          <div>
+            <h2 class="section-subtitle-heading">Gerenciamento de Campanhas</h2>
+            <p class="section-subtitle-desc">Crie campanhas sazonais ou promocionais com exibição automática na vitrine da loja.</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openCampaignModal()">
+            + Cadastrar Campanha
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Campanha</th>
+                <th>Selo</th>
+                <th>Categoria Vinculada</th>
+                <th>Período</th>
+                <th>Status</th>
+                <th width="120" style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="campaigns-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-table-state" id="empty-campaigns-state" style="display: none;">
+          <h3>Nenhuma campanha cadastrada</h3>
+          <p>Crie campanhas promocionais personalizadas para destacar produtos na página inicial.</p>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openCampaignModal()">Cadastrar Primeira Campanha</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: DESCONTOS ==================== -->
+      <section class="table-container-card admin-view" id="view-discounts" style="display: none;">
+        <div class="table-header-bar">
+          <div>
+            <h2 class="section-subtitle-heading">Gerenciamento de Descontos e Cupons</h2>
+            <p class="section-subtitle-desc">Configure cupons promocionais, descontos percentuais ou benefícios por forma de pagamento (ex: Pix).</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openDiscountModal()">
+            + Cadastrar Desconto
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Nome da Regra</th>
+                <th>Tipo</th>
+                <th>Código / Alvo</th>
+                <th>Valor do Desconto</th>
+                <th>Pedido Mínimo</th>
+                <th>Status</th>
+                <th width="120" style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="discounts-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-table-state" id="empty-discounts-state" style="display: none;">
+          <h3>Nenhum desconto cadastrado</h3>
+          <p>Por padrão, nenhum desconto automático está ativo. Cadastre cupons, descontos percentuais ou regras por pagamento aqui.</p>
+          <button type="button" class="btn-primary" onclick="window.adminApp.openDiscountModal()">Cadastrar Primeiro Desconto</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL DE CADASTRO / EDIÇÃO DE PRODUTO ==================== -->
+  <div class="modal-overlay" id="product-modal-overlay">
+    <div class="product-modal">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="modal-form-title">Cadastrar Nova Criação 3D</h2>
+          <p>Preencha os dados abaixo. O produto aparecerá instantaneamente na vitrine da loja.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="modal-body-grid">
+        <form id="product-form" class="product-form" onsubmit="event.preventDefault(); window.adminApp.handleFormSubmit();">
+          <input type="hidden" id="form-product-id">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-title">Nome do Produto 3D <span class="required">*</span></label>
+              <input type="text" id="form-title" placeholder="Ex: Estrela Geométrica" required>
+            </div>
+            <div class="form-group">
+              <label for="form-sku">Código / SKU</label>
+              <input type="text" id="form-sku" placeholder="Ex: ML3D-CAT-41">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <div class="label-with-action">
+                <label for="form-category">Categoria <span class="required">*</span></label>
+                <button type="button" class="inline-create-btn" onclick="window.adminApp.openCategoryModal(true)">
+                  + Cadastrar Nova Categoria
+                </button>
+              </div>
+              <select id="form-category" required></select>
+            </div>
+
+            <div class="form-group">
+              <label for="form-status">Status de Disponibilidade</label>
+              <select id="form-status">
+                <option value="pronta_entrega">Pronta Entrega</option>
+                <option value="sob_encomenda">Sob Encomenda (3-5 dias)</option>
+                <option value="esgotado">Esgotado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-old-price">Preço Anterior (De: R$)</label>
+              <input type="number" id="form-old-price" step="0.10" min="0" placeholder="Opcional (ex: 79.90)">
+            </div>
+
+            <div class="form-group">
+              <label for="form-price">Preço de Venda (Por: R$) <span class="required">*</span></label>
+              <input type="number" id="form-price" step="0.10" min="1" placeholder="Ex: 69.90" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-badge">Texto do Selo</label>
+              <input type="text" id="form-badge" placeholder="Ex: 3D, KIT, NOVO">
+            </div>
+
+            <div class="form-group">
+              <label for="form-filament">Cor / Tipo de Filamento</label>
+              <input type="text" id="form-filament" placeholder="Ex: PLA Multicores de fonte renovável">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="form-variants">Variantes / Cores / Opções</label>
+              <input type="text" id="form-variants" placeholder="Ex: Rosa | Lilás | Personalizável">
+            </div>
+            <div class="form-group">
+              <label for="form-dimensions">Medidas / Dimensões</label>
+              <input type="text" id="form-dimensions" placeholder="Ex: 20 cm x 15 cm">
+            </div>
+          </div>
+
+          <!-- Upload de Imagem -->
+          <div class="form-group">
+            <label>Foto da Peça 3D (Carregar Imagem)</label>
+            <div class="image-upload-wrapper">
+              <label for="form-image-file" class="upload-dropzone" id="upload-dropzone">
+                <input type="file" id="form-image-file" accept="image/*" style="display: none;">
+                <div class="dropzone-content" id="dropzone-prompt">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="upload-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <span class="upload-main-text">Clique para carregar uma foto do produto</span>
+                  <span class="upload-sub-text">Suporta JPG, PNG, WEBP</span>
+                </div>
+                <div class="uploaded-image-preview" id="form-image-preview-box" style="display: none;">
+                  <img id="form-preview-img" src="" alt="Foto Carregada">
+                  <button type="button" class="btn-remove-photo" id="btn-remove-photo" title="Remover Foto">&times; Remover Imagem</button>
+                </div>
+              </label>
+            </div>
+            <span class="upload-hint">Se não carregar uma foto, o tema ilustrado alternativo selecionado abaixo será exibido.</span>
+          </div>
+
+          <div class="form-group">
+            <div class="label-with-action">
+              <label for="form-icon-theme">Tema Ilustrado Alternativo (Caso não use foto)</label>
+              <button type="button" class="inline-create-btn" onclick="window.adminApp.openThemeModal(true)">
+                + Cadastrar Novo Tema
+              </button>
+            </div>
+            <select id="form-icon-theme"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="form-description">Descrição Breve / Benefícios</label>
+            <textarea id="form-description" rows="3" placeholder="Detalhes da peça, filamento PLA, público recomendado..."></textarea>
+          </div>
+
+          <div class="form-footer-actions">
+            <button type="button" class="btn-secondary" onclick="window.adminApp.closeModal()">Cancelar</button>
+            <button type="submit" class="btn-primary" id="btn-save-product">Salvar Criação 3D</button>
+          </div>
+        </form>
+
+        <!-- Pré-visualização ao Vivo -->
+        <div class="live-preview-box">
+          <div class="preview-header">
+            <span class="preview-tag">Prévia ao Vivo na Loja</span>
+          </div>
+
+          <div class="preview-card-wrap">
+            <div class="product-card" id="preview-card">
+              <div class="card-badge" id="preview-badge">3D</div>
+              <div class="card-image-box">
+                <div class="product-img-wrapper" id="preview-icon-container"></div>
+              </div>
+              <div class="card-content">
+                <h3 class="product-title" id="preview-title">Nome do Produto 3D</h3>
+                <div class="price-box">
+                  <span class="old-price" id="preview-old-price"></span>
+                  <div class="current-price" id="preview-price">R$ 0,00</div>
+                  <div class="installments" id="preview-installments">3x de R$ 0,00 sem juros</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="preview-hint">Conforme você preenche os campos, a prévia acima é atualizada imediatamente.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CATEGORIA ==================== -->
+  <div class="modal-overlay" id="category-modal-overlay">
+    <div class="sub-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="category-modal-title">Cadastrar Nova Categoria</h2>
+          <p>A nova categoria ficará disponível imediatamente no catálogo e nos filtros da loja.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="window.adminApp.closeCategoryModal()" aria-label="Fechar">&times;</button>
+      </div>
+      <form id="category-form" class="product-form" onsubmit="event.preventDefault(); window.adminApp.handleCategorySubmit();">
+        <input type="hidden" id="cat-form-id">
+        <div class="form-group">
+          <label for="cat-form-name">Nome da Categoria <span class="required">*</span></label>
+          <input type="text" id="cat-form-name" placeholder="Ex: Decoração 3D, Presentes, Escolares" required>
+        </div>
+        <div class="form-group">
+          <label for="cat-form-color">Cor da Tag</label>
+          <input type="color" id="cat-form-color" value="#0B5364" class="color-picker-input">
+        </div>
+        <div class="form-group">
+          <label for="cat-form-desc">Descrição</label>
+          <textarea id="cat-form-desc" rows="2" placeholder="Breve descrição da categoria..."></textarea>
+        </div>
+        <div class="form-footer-actions">
+          <button type="button" class="btn-secondary" onclick="window.adminApp.closeCategoryModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Categoria</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE TEMA ==================== -->
+  <div class="modal-overlay" id="theme-modal-overlay">
+    <div class="sub-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="theme-modal-title">Cadastrar Novo Tema</h2>
+          <p>Defina o estilo visual do tema para usar nos produtos da loja.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="window.adminApp.closeThemeModal()" aria-label="Fechar">&times;</button>
+      </div>
+      <form id="theme-form" class="product-form" onsubmit="event.preventDefault(); window.adminApp.handleThemeSubmit();">
+        <input type="hidden" id="theme-form-id">
+        <div class="form-group">
+          <label for="theme-form-name">Nome do Tema <span class="required">*</span></label>
+          <input type="text" id="theme-form-name" placeholder="Ex: Geometria Colorida, Minimalista" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="theme-form-shape">Forma Ilustrada</label>
+            <select id="theme-form-shape">
+              <option value="cube">Cubo Modular</option>
+              <option value="star">Estrela Geométrica</option>
+              <option value="rings">Anéis Concêntricos</option>
+              <option value="prism">Prisma Facetado</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="theme-form-primary">Cor Primária</label>
+            <input type="color" id="theme-form-primary" value="#0B5364" class="color-picker-input">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="theme-form-accent">Cor de Destaque</label>
+            <input type="color" id="theme-form-accent" value="#F25F33" class="color-picker-input">
+          </div>
+          <div class="form-group">
+            <label for="theme-form-desc">Descrição</label>
+            <input type="text" id="theme-form-desc" placeholder="Aplicação do tema...">
+          </div>
+        </div>
+        <div class="form-footer-actions">
+          <button type="button" class="btn-secondary" onclick="window.adminApp.closeThemeModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Tema</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CAMPANHA ==================== -->
+  <div class="modal-overlay" id="campaign-modal-overlay">
+    <div class="sub-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="campaign-modal-title">Cadastrar Campanha</h2>
+          <p>Campanhas ativas são exibidas automaticamente como destaque na loja.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="window.adminApp.closeCampaignModal()" aria-label="Fechar">&times;</button>
+      </div>
+      <form id="campaign-form" class="product-form" onsubmit="event.preventDefault(); window.adminApp.handleCampaignSubmit();">
+        <input type="hidden" id="cmp-form-id">
+        <div class="form-group">
+          <label for="cmp-form-title">Nome da Campanha <span class="required">*</span></label>
+          <input type="text" id="cmp-form-title" placeholder="Ex: Semana da Criatividade 3D" required>
+        </div>
+        <div class="form-group">
+          <label for="cmp-form-subtitle">Descrição / Chamada da Campanha</label>
+          <input type="text" id="cmp-form-subtitle" placeholder="Ex: Peças personalizadas sob medida para sua família">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cmp-form-badge">Texto do Selo</label>
+            <input type="text" id="cmp-form-badge" placeholder="Ex: DESTAQUE, SAZONAL" value="CAMPANHA">
+          </div>
+          <div class="form-group">
+            <label for="cmp-form-color">Cor do Banner</label>
+            <input type="color" id="cmp-form-color" value="#0B5364" class="color-picker-input">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cmp-form-category">Categoria Vinculada</label>
+            <select id="cmp-form-category"></select>
+          </div>
+          <div class="form-group">
+            <label for="cmp-form-status">Status</label>
+            <select id="cmp-form-status">
+              <option value="ativa">Ativa</option>
+              <option value="pausada">Pausada</option>
+              <option value="agendada">Agendada</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cmp-form-start">Data de Início</label>
+            <input type="date" id="cmp-form-start">
+          </div>
+          <div class="form-group">
+            <label for="cmp-form-end">Data de Término</label>
+            <input type="date" id="cmp-form-end">
+          </div>
+        </div>
+        <div class="form-footer-actions">
+          <button type="button" class="btn-secondary" onclick="window.adminApp.closeCampaignModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Campanha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE DESCONTO ==================== -->
+  <div class="modal-overlay" id="discount-modal-overlay">
+    <div class="sub-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="discount-modal-title">Cadastrar Desconto</h2>
+          <p>Configure cupons, descontos por Pix, porcentagem geral ou por categoria.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="window.adminApp.closeDiscountModal()" aria-label="Fechar">&times;</button>
+      </div>
+      <form id="discount-form" class="product-form" onsubmit="event.preventDefault(); window.adminApp.handleDiscountSubmit();">
+        <input type="hidden" id="dsc-form-id">
+        <div class="form-group">
+          <label for="dsc-form-name">Nome da Regra de Desconto <span class="required">*</span></label>
+          <input type="text" id="dsc-form-name" placeholder="Ex: Cupom Boas-Vindas ou Desconto Pix" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dsc-form-type">Tipo de Desconto</label>
+            <select id="dsc-form-type" onchange="window.adminApp.toggleDiscountFields()">
+              <option value="cupom">Cupom de Desconto</option>
+              <option value="pix">Desconto no Pix</option>
+              <option value="geral">Porcentagem Geral na Loja</option>
+              <option value="categoria">Desconto por Categoria</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dsc-form-mode">Formato do Valor</label>
+            <select id="dsc-form-mode">
+              <option value="percentual">Porcentagem (%)</option>
+              <option value="valor_fixo">Valor Fixo (R$)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" id="dsc-code-group">
+            <label for="dsc-form-code">Código do Cupom <span class="required">*</span></label>
+            <input type="text" id="dsc-form-code" placeholder="Ex: MAJU10" style="text-transform: uppercase;">
+          </div>
+          <div class="form-group" id="dsc-category-group" style="display: none;">
+            <label for="dsc-form-category">Categoria Alvo</label>
+            <select id="dsc-form-category"></select>
+          </div>
+          <div class="form-group">
+            <label for="dsc-form-value">Valor (% ou R$) <span class="required">*</span></label>
+            <input type="number" id="dsc-form-value" step="0.5" min="0.5" placeholder="Ex: 10" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dsc-form-min">Pedido Mínimo (R$)</label>
+            <input type="number" id="dsc-form-min" step="1" min="0" value="0" placeholder="0 = sem mínimo">
+          </div>
+          <div class="form-group">
+            <label for="dsc-form-status">Status</label>
+            <select id="dsc-form-status">
+              <option value="ativo">Ativo</option>
+              <option value="inativo">Inativo</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-footer-actions">
+          <button type="button" class="btn-secondary" onclick="window.adminApp.closeDiscountModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Desconto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação de Exclusão -->
+  <div class="modal-overlay" id="delete-modal-overlay">
+    <div class="delete-modal-card">
+      <h3>Remover Produto do Catálogo?</h3>
+      <p id="delete-modal-text">Você tem certeza que deseja remover esta peça 3D? Ela deixará de aparecer na loja imediatamente.</p>
+      <div class="modal-btn-row">
+        <button type="button" class="btn-secondary" onclick="window.adminApp.closeDeleteModal()">Cancelar</button>
+        <button type="button" class="btn-danger" id="btn-confirm-delete">Sim, Remover Produto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="admin-toast-container" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="store-config.js" defer></script>
+  <script src="supabase-client.js" defer></script>
+  <script src="store-modules.js" defer></script>
+  <script src="catalog-data.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script src="admin.js" defer></script>
+</body>
+</html>

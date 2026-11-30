@@ -1,0 +1,1320 @@
+/**
+ * MAJÚ LAB 3D - PAINEL DO LOJISTA (PROTEGIDO POR RBAC)
+ * Gerenciamento completo de Produtos, Categorias, Temas, Campanhas e Descontos.
+ */
+
+(function () {
+  'use strict';
+
+  const CATALOG_API = window.MAJU_CATALOG_DATA;
+  const MODULES_API = window.MAJU_MODULES;
+  const AUTH_API = window.MAJU_AUTH;
+
+  let products = [];
+  let deleteTargetId = null;
+  let currentUploadedImage = null;
+  let currentView = 'products';
+  let categoryOpenedFromProduct = false;
+  let themeOpenedFromProduct = false;
+  let eventsInitialized = false;
+
+  function escapeHtml(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatMoney(amount) {
+    return Number(amount || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  // --- PROTEÇÃO DE ROTA E ESTADO ---
+  function assertAdminAccess() {
+    if (!AUTH_API) return false;
+    const guard = AUTH_API.requireAdminOrBlock();
+    applyRouteGate(guard);
+    return guard.allowed;
+  }
+
+  function applyRouteGate(guardResult) {
+    const gateEl = document.getElementById('admin-auth-gate');
+    const layoutEl = document.getElementById('admin-layout');
+    const titleEl = document.getElementById('auth-gate-title');
+    const subtitleEl = document.getElementById('auth-gate-subtitle');
+    const errorEl = document.getElementById('auth-gate-error');
+    const formEl = document.getElementById('admin-gate-form');
+    const forbiddenEl = document.getElementById('auth-gate-forbidden-actions');
+
+    if (guardResult.allowed) {
+      if (gateEl) gateEl.style.display = 'none';
+      if (layoutEl) layoutEl.style.display = 'flex';
+      const userNameEl = document.getElementById('admin-user-name');
+      if (userNameEl && guardResult.session) {
+        userNameEl.textContent = guardResult.session.name;
+      }
+      return true;
+    }
+
+    if (layoutEl) layoutEl.style.display = 'none';
+    if (gateEl) gateEl.style.display = 'flex';
+
+    if (guardResult.reason === 'forbidden') {
+      if (titleEl) titleEl.textContent = 'Acesso Negado (403)';
+      if (subtitleEl) {
+        subtitleEl.textContent = `A conta "${guardResult.session.name}" possui perfil Cliente / Comprador e não tem permissão para acessar o Painel Administrativo.`;
+      }
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.textContent = 'Redirecionando para a experiência da loja...';
+      }
+      if (formEl) formEl.style.display = 'none';
+      if (forbiddenEl) forbiddenEl.style.display = 'block';
+      setTimeout(() => {
+        window.location.replace('index.html');
+      }, 2200);
+    } else {
+      if (titleEl) titleEl.textContent = 'Área Administrativa Restrita';
+      if (subtitleEl) subtitleEl.textContent = 'Faça login com uma conta de Administrador para gerenciar o catálogo da loja.';
+      if (formEl) formEl.style.display = 'flex';
+      if (forbiddenEl) forbiddenEl.style.display = 'none';
+    }
+    return false;
+  }
+
+  function handleGateLogin() {
+    if (!AUTH_API) return;
+    const idVal = document.getElementById('gate-identifier')?.value || '';
+    const passVal = document.getElementById('gate-password')?.value || '';
+    const errorEl = document.getElementById('auth-gate-error');
+
+    const res = AUTH_API.login(idVal, passVal);
+    if (!res.ok) {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.textContent = res.message;
+      }
+      return;
+    }
+
+    if (res.session.role !== 'admin') {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.textContent = 'Esta conta pertence ao perfil Cliente / Comprador. Redirecionando para a loja...';
+      }
+      setTimeout(() => {
+        window.location.replace('index.html');
+      }, 1200);
+      return;
+    }
+
+    if (errorEl) errorEl.style.display = 'none';
+    bootAdminPanel();
+  }
+
+  function handleLogout() {
+    if (AUTH_API) AUTH_API.logout();
+    window.location.href = 'index.html';
+  }
+
+  // --- TROCA DE ABAS / MÓDULOS ---
+  function switchView(viewName) {
+    if (!assertAdminAccess()) return;
+    currentView = viewName;
+
+    document.querySelectorAll('.admin-sidebar .nav-item[data-view]').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === viewName);
+    });
+
+    document.querySelectorAll('.admin-view').forEach(sec => {
+      sec.style.display = sec.id === `view-${viewName}` ? 'block' : 'none';
+    });
+
+    const pageTitle = document.getElementById('admin-page-title');
+    const actionBtnLabel = document.getElementById('btn-topbar-primary-label');
+
+    const viewMeta = {
+      products: { title: 'Catálogo e Cadastro de Produtos', btn: 'Novo Produto 3D' },
+      orders: { title: 'Gerenciamento de Pedidos Confirmados', btn: 'Atualizar Pedidos' },
+      categories: { title: 'Gerenciamento de Categorias', btn: 'Nova Categoria' },
+      themes: { title: 'Gerenciamento de Temas', btn: 'Novo Tema' },
+      campaigns: { title: 'Campanhas Promocionais', btn: 'Nova Campanha' },
+      discounts: { title: 'Descontos e Cupons', btn: 'Novo Desconto' }
+    };
+
+    const meta = viewMeta[viewName] || viewMeta.products;
+    if (pageTitle) pageTitle.textContent = meta.title;
+    if (actionBtnLabel) actionBtnLabel.textContent = meta.btn;
+
+    document.getElementById('admin-sidebar')?.classList.remove('open');
+
+    if (viewName === 'orders') renderOrdersTable();
+    if (viewName === 'categories') renderCategoriesTable();
+    if (viewName === 'themes') renderThemesTable();
+    if (viewName === 'campaigns') renderCampaignsTable();
+    if (viewName === 'discounts') renderDiscountsTable();
+    if (viewName === 'products') renderTable();
+  }
+
+  function handleTopbarPrimaryAction() {
+    if (currentView === 'orders') {
+      renderOrdersTable();
+      updateKPIs();
+      showToast('Lista de pedidos confirmados atualizada.', 'info');
+      return;
+    }
+    if (currentView === 'categories') return openCategoryModal(false);
+    if (currentView === 'themes') return openThemeModal(false);
+    if (currentView === 'campaigns') return openCampaignModal();
+    if (currentView === 'discounts') return openDiscountModal();
+    return openCreateModal();
+  }
+
+  // --- DROPDOWNS DINÂMICOS (CATEGORIAS & TEMAS) ---
+  function populateCategorySelects(selectedValue) {
+    if (!MODULES_API) return;
+    const categories = MODULES_API.getCategories();
+
+    const filterSel = document.getElementById('filter-category-select');
+    if (filterSel) {
+      const prev = filterSel.value || 'all';
+      filterSel.innerHTML = `<option value="all">Todas as Categorias</option>` +
+        categories.map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`).join('');
+      filterSel.value = categories.some(c => c.slug === prev) ? prev : 'all';
+    }
+
+    const formSel = document.getElementById('form-category');
+    if (formSel) {
+      const target = selectedValue || formSel.value || categories[0]?.slug || 'geral';
+      formSel.innerHTML = categories.map(c =>
+        `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`
+      ).join('');
+      formSel.value = categories.some(c => c.slug === target) ? target : (categories[0]?.slug || 'geral');
+    }
+
+    const cmpSel = document.getElementById('cmp-form-category');
+    if (cmpSel) {
+      const prevCmp = cmpSel.value || 'all';
+      cmpSel.innerHTML = `<option value="all">Todas as Categorias</option>` +
+        categories.map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`).join('');
+      cmpSel.value = categories.some(c => c.slug === prevCmp) ? prevCmp : 'all';
+    }
+
+    const dscSel = document.getElementById('dsc-form-category');
+    if (dscSel) {
+      const prevDsc = dscSel.value || (categories[0]?.slug || 'geral');
+      dscSel.innerHTML = categories.map(c =>
+        `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`
+      ).join('');
+      dscSel.value = categories.some(c => c.slug === prevDsc) ? prevDsc : (categories[0]?.slug || 'geral');
+    }
+  }
+
+  function populateThemeSelect(selectedValue) {
+    if (!MODULES_API) return;
+    const themes = MODULES_API.getThemes();
+    const sel = document.getElementById('form-icon-theme');
+    if (!sel) return;
+
+    const target = selectedValue || sel.value || themes[0]?.slug || 'cubo';
+    sel.innerHTML = themes.map(t =>
+      `<option value="${escapeHtml(t.slug)}">${escapeHtml(t.name)}</option>`
+    ).join('');
+    sel.value = themes.some(t => t.slug === target) ? target : (themes[0]?.slug || 'cubo');
+    updateLivePreview();
+  }
+
+  // --- CARREGAMENTO & PERSISTÊNCIA DE PRODUTOS ---
+  function setFormImage(imageDataOrPath) {
+    currentUploadedImage = imageDataOrPath || null;
+    const prompt = document.getElementById('dropzone-prompt');
+    const previewBox = document.getElementById('form-image-preview-box');
+    const previewImg = document.getElementById('form-preview-img');
+
+    if (imageDataOrPath) {
+      if (previewImg) previewImg.src = imageDataOrPath;
+      if (prompt) prompt.style.display = 'none';
+      if (previewBox) previewBox.style.display = 'flex';
+    } else {
+      if (previewImg) previewImg.src = '';
+      if (prompt) prompt.style.display = 'flex';
+      if (previewBox) previewBox.style.display = 'none';
+      const fileInput = document.getElementById('form-image-file');
+      if (fileInput) fileInput.value = '';
+    }
+    updateLivePreview();
+  }
+
+  function loadAllData() {
+    if (!assertAdminAccess()) return;
+    products = CATALOG_API ? CATALOG_API.getCatalog() : [];
+    populateCategorySelects();
+    populateThemeSelect();
+    renderTable();
+    renderOrdersTable();
+    renderCategoriesTable();
+    renderThemesTable();
+    renderCampaignsTable();
+    renderDiscountsTable();
+    updateKPIs();
+  }
+
+  function saveProducts() {
+    if (!assertAdminAccess()) return;
+    if (CATALOG_API) CATALOG_API.saveCatalog(products);
+    renderTable();
+    updateKPIs();
+  }
+
+  function getStatusBadge(status) {
+    switch (status) {
+      case 'pronta_entrega':
+        return `<span class="status-pill status-pronta">Pronta Entrega</span>`;
+      case 'sob_encomenda':
+        return `<span class="status-pill status-encomenda">Sob Encomenda</span>`;
+      case 'esgotado':
+        return `<span class="status-pill status-esgotado">Esgotado</span>`;
+      default:
+        return `<span class="status-pill">${escapeHtml(status)}</span>`;
+    }
+  }
+
+  // --- RENDERIZAÇÃO DA TABELA DE PRODUTOS ---
+  function renderTable() {
+    const tbody = document.getElementById('products-table-body');
+    const emptyState = document.getElementById('empty-table-state');
+    const countLabel = document.getElementById('table-count-label');
+    const searchVal = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
+    const catVal = document.getElementById('filter-category-select')?.value || 'all';
+    const statusVal = document.getElementById('filter-status-select')?.value || 'all';
+
+    const filtered = products.filter(p => {
+      const matchSearch =
+        (p.title && p.title.toLowerCase().includes(searchVal)) ||
+        (p.sku && p.sku.toLowerCase().includes(searchVal)) ||
+        (p.filament && p.filament.toLowerCase().includes(searchVal)) ||
+        (p.variants && p.variants.toLowerCase().includes(searchVal));
+      const matchCat = catVal === 'all' || p.category === catVal;
+      const matchStatus = statusVal === 'all' || p.status === statusVal;
+      return matchSearch && matchCat && matchStatus;
+    });
+
+    if (countLabel) {
+      countLabel.textContent = `Exibindo ${filtered.length} de ${products.length} produto(s)`;
+    }
+
+    if (filtered.length === 0) {
+      if (tbody) tbody.innerHTML = '';
+      if (emptyState) emptyState.style.display = 'flex';
+      return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+
+    tbody.innerHTML = filtered.map(p => {
+      const priceNum = Number(p.price || 0);
+      const oldPriceNum = Number(p.oldPrice || 0);
+      const iconContent = p.image
+        ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}">`
+        : (MODULES_API ? MODULES_API.renderThemeSvg(p.theme || 'cubo', 36) : '');
+
+      const subInfo = [p.sku, p.dimensions || p.variants || p.filament].filter(Boolean).join(' • ');
+      const catName = MODULES_API ? MODULES_API.getCategoryName(p.category) : p.category;
+
+      return `
+        <tr>
+          <td>
+            <div class="table-product-icon">${iconContent}</div>
+          </td>
+          <td>
+            <div class="table-product-title">${escapeHtml(p.title)}</div>
+            <div class="table-product-sub">${escapeHtml(subInfo || 'PLA Premium')}</div>
+          </td>
+          <td>
+            <span class="badge-category">${escapeHtml(catName)}</span>
+          </td>
+          <td>
+            <span class="price-normal">${oldPriceNum > priceNum ? formatMoney(oldPriceNum) : '-'}</span>
+          </td>
+          <td>
+            <span class="price-promo">${formatMoney(priceNum)}</span>
+          </td>
+          <td>
+            <span class="badge-pill">${escapeHtml(p.badge || '3D')}</span>
+          </td>
+          <td>
+            ${getStatusBadge(p.status || 'pronta_entrega')}
+          </td>
+          <td>
+            <div class="action-buttons-group">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openEditModal(${Number(p.id)})" title="Editar Produto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.openDeleteModal(${Number(p.id)})" title="Excluir Produto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // --- KPIS ---
+  function updateKPIs() {
+    const totalEl = document.getElementById('kpi-total-products');
+    const avgEl = document.getElementById('kpi-avg-price');
+    const catEl = document.getElementById('kpi-total-categories');
+    const catNoteEl = document.getElementById('kpi-categories-note');
+    const navCatBadge = document.getElementById('nav-categories-badge');
+    const navOrdersBadge = document.getElementById('nav-orders-badge');
+    const cmpEl = document.getElementById('kpi-active-campaigns');
+    const cmpNoteEl = document.getElementById('kpi-campaign-note');
+    const dscEl = document.getElementById('kpi-active-discounts');
+
+    if (totalEl) totalEl.textContent = products.length;
+
+    if (avgEl) {
+      const avg = products.length > 0
+        ? products.reduce((acc, p) => acc + Number(p.price || 0), 0) / products.length
+        : 0;
+      avgEl.textContent = formatMoney(avg);
+    }
+
+    if (MODULES_API) {
+      const cats = MODULES_API.getCategories();
+      const activeCampaigns = MODULES_API.getActiveCampaigns();
+      const activeDiscounts = MODULES_API.getActiveDiscounts();
+
+      if (catEl) catEl.textContent = String(cats.length);
+      if (catNoteEl) {
+        catNoteEl.textContent = `${cats.length} categoria(s) ativa(s) na loja`;
+      }
+      if (navCatBadge) navCatBadge.textContent = String(cats.length);
+      if (cmpEl) cmpEl.textContent = activeCampaigns.length;
+      if (cmpNoteEl) {
+        cmpNoteEl.textContent = activeCampaigns.length > 0
+          ? activeCampaigns[0].title
+          : 'Nenhuma campanha ativa';
+      }
+      if (dscEl) dscEl.textContent = activeDiscounts.length;
+    }
+
+    if (AUTH_API && navOrdersBadge) {
+      const confirmedOrders = AUTH_API.getConfirmedOrders();
+      navOrdersBadge.textContent = String(confirmedOrders.length);
+    }
+  }
+
+  // --- PRÉ-VISUALIZAÇÃO AO VIVO ---
+  function updateLivePreview() {
+    const titleVal = document.getElementById('form-title')?.value || 'Nome da Peça 3D';
+    const oldPriceVal = parseFloat(document.getElementById('form-old-price')?.value) || 0;
+    const priceVal = parseFloat(document.getElementById('form-price')?.value) || 0;
+    const badgeVal = document.getElementById('form-badge')?.value || '3D';
+    const themeVal = document.getElementById('form-icon-theme')?.value || 'cubo';
+
+    const previewBadge = document.getElementById('preview-badge');
+    const previewTitle = document.getElementById('preview-title');
+    const previewOldPrice = document.getElementById('preview-old-price');
+    const previewPrice = document.getElementById('preview-price');
+    const previewInstallments = document.getElementById('preview-installments');
+    const previewIconContainer = document.getElementById('preview-icon-container');
+
+    if (previewTitle) previewTitle.textContent = titleVal;
+    if (previewBadge) previewBadge.innerHTML = escapeHtml(badgeVal).replace(' ', '<br>');
+    if (previewOldPrice) previewOldPrice.textContent = oldPriceVal > priceVal ? formatMoney(oldPriceVal) : '';
+    if (previewPrice) previewPrice.textContent = formatMoney(priceVal);
+    if (previewInstallments) previewInstallments.textContent = `3x de ${formatMoney(priceVal / 3)} sem juros`;
+    if (previewIconContainer) {
+      if (currentUploadedImage) {
+        previewIconContainer.innerHTML = `<img src="${escapeHtml(currentUploadedImage)}" class="product-real-img" alt="Foto da Peça 3D">`;
+      } else {
+        previewIconContainer.innerHTML = MODULES_API ? MODULES_API.renderThemeSvg(themeVal) : '';
+      }
+    }
+  }
+
+  // --- CRUD PRODUTOS ---
+  function openCreateModal() {
+    if (!assertAdminAccess()) return;
+    document.getElementById('product-form').reset();
+    document.getElementById('form-product-id').value = '';
+    document.getElementById('modal-form-title').textContent = 'Cadastrar Nova Criação 3D';
+    document.getElementById('btn-save-product').textContent = 'Cadastrar Produto';
+
+    populateCategorySelects();
+    populateThemeSelect();
+
+    document.getElementById('form-sku').value = 'ML3D-CAT-' + String(products.length + 1).padStart(2, '0');
+    document.getElementById('form-old-price').value = '';
+    document.getElementById('form-price').value = '39.90';
+    document.getElementById('form-badge').value = 'NOVO';
+
+    setFormImage(null);
+    document.getElementById('product-modal-overlay').classList.add('active');
+  }
+
+  function openEditModal(id) {
+    if (!assertAdminAccess()) return;
+    const product = products.find(p => Number(p.id) === Number(id));
+    if (!product) return;
+
+    document.getElementById('form-product-id').value = product.id;
+    document.getElementById('modal-form-title').textContent = 'Editar Produto 3D';
+    document.getElementById('btn-save-product').textContent = 'Salvar Alterações';
+
+    populateCategorySelects(product.category || 'geral');
+    populateThemeSelect(product.theme || 'cubo');
+
+    document.getElementById('form-title').value = product.title || '';
+    document.getElementById('form-sku').value = product.sku || '';
+    document.getElementById('form-status').value = product.status || 'pronta_entrega';
+    document.getElementById('form-old-price').value = product.oldPrice || '';
+    document.getElementById('form-price').value = product.price || '';
+    document.getElementById('form-badge').value = product.badge || '';
+    document.getElementById('form-filament').value = product.filament || '';
+    document.getElementById('form-variants').value = product.variants || '';
+    document.getElementById('form-dimensions').value = product.dimensions || '';
+    document.getElementById('form-description').value = product.desc || '';
+
+    setFormImage(product.image || null);
+    document.getElementById('product-modal-overlay').classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('product-modal-overlay')?.classList.remove('active');
+  }
+
+  function handleFormSubmit() {
+    if (!assertAdminAccess()) return;
+    const idVal = document.getElementById('form-product-id').value;
+    const title = document.getElementById('form-title').value.trim();
+    const sku = document.getElementById('form-sku').value.trim();
+    const category = document.getElementById('form-category').value;
+    const status = document.getElementById('form-status').value;
+    const oldPrice = parseFloat(document.getElementById('form-old-price').value) || 0;
+    const price = parseFloat(document.getElementById('form-price').value) || 0;
+    const badge = document.getElementById('form-badge').value.trim() || '3D';
+    const filament = document.getElementById('form-filament').value.trim() || 'PLA de fonte renovável';
+    const variants = document.getElementById('form-variants').value.trim();
+    const dimensions = document.getElementById('form-dimensions').value.trim();
+    const theme = document.getElementById('form-icon-theme').value;
+    const desc = document.getElementById('form-description').value.trim();
+
+    if (!title || price <= 0) {
+      showToast('Preencha o nome do produto e um valor válido.', 'error');
+      return;
+    }
+
+    if (idVal) {
+      const index = products.findIndex(p => Number(p.id) === Number(idVal));
+      if (index !== -1) {
+        products[index] = {
+          ...products[index],
+          title, sku, category, status, oldPrice, price, badge,
+          filament, variants, dimensions, theme, desc,
+          image: currentUploadedImage || null
+        };
+        showToast(`"${title}" atualizado com sucesso!`, 'success');
+      }
+    } else {
+      products.unshift({
+        id: Date.now(),
+        sku: sku || ('ML3D-' + Date.now().toString().slice(-4)),
+        title, category, status, oldPrice, price, badge,
+        filament, variants, dimensions, theme, desc,
+        image: currentUploadedImage || null
+      });
+      showToast(`Nova criação "${title}" cadastrada no catálogo!`, 'success');
+    }
+
+    saveProducts();
+    closeModal();
+  }
+
+  function openDeleteModal(id) {
+    if (!assertAdminAccess()) return;
+    deleteTargetId = id;
+    const product = products.find(p => Number(p.id) === Number(id));
+    if (product) {
+      document.getElementById('delete-modal-text').innerHTML =
+        `Você tem certeza que deseja remover <strong>"${escapeHtml(product.title)}"</strong>? Esta peça sairá do catálogo da loja.`;
+    }
+    document.getElementById('delete-modal-overlay').classList.add('active');
+  }
+
+  function closeDeleteModal() {
+    deleteTargetId = null;
+    document.getElementById('delete-modal-overlay')?.classList.remove('active');
+  }
+
+  function confirmDelete() {
+    if (!assertAdminAccess() || !deleteTargetId) return;
+    const product = products.find(p => Number(p.id) === Number(deleteTargetId));
+    products = products.filter(p => Number(p.id) !== Number(deleteTargetId));
+    saveProducts();
+    closeDeleteModal();
+    showToast(`"${product ? product.title : 'Produto'}" removido do catálogo.`, 'info');
+  }
+
+  function resetDemoCatalog() {
+    if (!assertAdminAccess()) return;
+    if (confirm('Deseja restaurar o catálogo oficial completo da Majú Lab 3D (40 produtos)?')) {
+      products = CATALOG_API ? CATALOG_API.resetCatalog() : [];
+      renderTable();
+      updateKPIs();
+      showToast('Catálogo oficial restaurado com todos os 40 produtos!', 'success');
+    }
+  }
+
+  // --- CRUD CATEGORIAS ---
+  function renderCategoriesTable() {
+    if (!MODULES_API) return;
+    const tbody = document.getElementById('categories-table-body');
+    const countLabel = document.getElementById('categories-count-label');
+    if (!tbody) return;
+    const cats = MODULES_API.getCategories();
+
+    if (countLabel) {
+      countLabel.textContent = `${cats.length} categoria(s) cadastrada(s)`;
+    }
+
+    tbody.innerHTML = cats.map(c => {
+      const count = products.filter(p => p.category === c.slug).length;
+      return `
+        <tr>
+          <td><span class="color-dot-swatch" style="background:${escapeHtml(c.color || '#0B5364')};"></span></td>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td><code>${escapeHtml(c.slug)}</code></td>
+          <td>${escapeHtml(c.description || '-')}</td>
+          <td>${count} produto(s)</td>
+          <td>
+            <div class="action-buttons-group">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCategoryModal(false, '${escapeHtml(c.id)}')" title="Editar Categoria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeCategory('${escapeHtml(c.id)}')" title="Excluir Categoria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openCategoryModal(fromProduct = false, editId = '') {
+    if (!assertAdminAccess()) return;
+    categoryOpenedFromProduct = Boolean(fromProduct);
+    document.getElementById('category-form').reset();
+    document.getElementById('cat-form-id').value = editId || '';
+    document.getElementById('cat-form-color').value = '#0B5364';
+
+    if (editId && MODULES_API) {
+      const cat = MODULES_API.getCategories().find(c => c.id === editId);
+      if (cat) {
+        document.getElementById('category-modal-title').textContent = 'Editar Categoria';
+        document.getElementById('cat-form-name').value = cat.name;
+        document.getElementById('cat-form-color').value = cat.color || '#0B5364';
+        document.getElementById('cat-form-desc').value = cat.description || '';
+      }
+    } else {
+      document.getElementById('category-modal-title').textContent = 'Cadastrar Nova Categoria';
+    }
+
+    document.getElementById('category-modal-overlay').classList.add('active');
+  }
+
+  function closeCategoryModal() {
+    document.getElementById('category-modal-overlay')?.classList.remove('active');
+  }
+
+  function handleCategorySubmit() {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    const res = MODULES_API.saveCategory({
+      id: document.getElementById('cat-form-id').value || null,
+      name: document.getElementById('cat-form-name').value,
+      color: document.getElementById('cat-form-color').value,
+      description: document.getElementById('cat-form-desc').value
+    });
+
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+
+    populateCategorySelects(categoryOpenedFromProduct ? res.category.slug : undefined);
+    renderCategoriesTable();
+    updateKPIs();
+    closeCategoryModal();
+    showToast(`Categoria "${res.category.name}" salva com sucesso!`, 'success');
+  }
+
+  function removeCategory(id) {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    if (!confirm('Deseja excluir esta categoria?')) return;
+    const res = MODULES_API.deleteCategory(id);
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+    populateCategorySelects();
+    renderCategoriesTable();
+    updateKPIs();
+    showToast('Categoria removida.', 'info');
+  }
+
+  // --- PEDIDOS CONFIRMADOS (ADMIN) ---
+  function renderOrdersTable() {
+    if (!assertAdminAccess() || !AUTH_API) return;
+    const tbody = document.getElementById('orders-table-body');
+    const emptyEl = document.getElementById('empty-orders-state');
+    const countLabel = document.getElementById('orders-count-label');
+    const revenueLabel = document.getElementById('orders-revenue-label');
+    if (!tbody) return;
+
+    const allConfirmed = AUTH_API.getConfirmedOrders();
+    const searchVal = (document.getElementById('orders-search-input')?.value || '').trim().toLowerCase();
+    const statusFilter = document.getElementById('filter-order-status-select')?.value || 'all';
+
+    const filtered = allConfirmed.filter(o => {
+      const itemsText = (o.items || []).map(i => i.title).join(' ').toLowerCase();
+      const matchSearch =
+        !searchVal ||
+        (o.id && o.id.toLowerCase().includes(searchVal)) ||
+        (o.customerName && o.customerName.toLowerCase().includes(searchVal)) ||
+        (o.customerPhone && o.customerPhone.toLowerCase().includes(searchVal)) ||
+        itemsText.includes(searchVal);
+      const matchStatus = statusFilter === 'all' || o.status === statusFilter;
+      return matchSearch && matchStatus;
+    });
+
+    if (countLabel) {
+      countLabel.textContent = `Exibindo ${filtered.length} de ${allConfirmed.length} pedido(s) confirmado(s)`;
+    }
+    if (revenueLabel) {
+      const totalConfirmedValue = filtered
+        .filter(o => o.status !== 'cancelado')
+        .reduce((acc, o) => acc + Number(o.total || 0), 0);
+      revenueLabel.textContent = `Total válido exibido: ${formatMoney(totalConfirmedValue)}`;
+    }
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      if (emptyEl) emptyEl.style.display = 'flex';
+      return;
+    }
+    if (emptyEl) emptyEl.style.display = 'none';
+
+    tbody.innerHTML = filtered.map(o => {
+      const cleanDigits = String(o.customerPhone || '').replace(/\D/g, '');
+      const waTarget = cleanDigits.startsWith('55') ? cleanDigits : `55${cleanDigits}`;
+      const waReplyText = encodeURIComponent(`Olá, ${o.customerName}! Recebemos seu pedido confirmado ${o.id} no Majú Lab 3D.`);
+      const payLabel = o.paymentMethod === 'cartao' ? 'Cartão (até 3x)' : 'Pix';
+      const itemsSummary = (o.items || []).map(i =>
+        `<li><strong>${Number(i.qty)}x</strong> ${escapeHtml(i.title)} <span>(${formatMoney(i.price)})</span></li>`
+      ).join('');
+
+      return `
+        <tr>
+          <td>
+            <div class="table-product-title">${escapeHtml(o.id)}</div>
+            <div class="table-product-sub">Confirmado em ${escapeHtml(o.confirmedAt)}</div>
+          </td>
+          <td>
+            <div class="table-product-title">${escapeHtml(o.customerName)}</div>
+            <div class="table-product-sub">${escapeHtml(o.customerPhone)}</div>
+            ${o.notes ? `<div class="table-product-sub">Obs: ${escapeHtml(o.notes)}</div>` : ''}
+          </td>
+          <td>
+            <ul class="order-items-mini-list">${itemsSummary}</ul>
+          </td>
+          <td>
+            <span class="order-payment-pill">${escapeHtml(payLabel)}</span>
+            <div class="price-promo">${formatMoney(o.total)}</div>
+            ${o.pixTotal && o.pixTotal < o.total ? `<div class="table-product-sub">Pix: ${formatMoney(o.pixTotal)}</div>` : ''}
+            ${o.couponCode ? `<div class="table-product-sub">Cupom: ${escapeHtml(o.couponCode)}</div>` : ''}
+          </td>
+          <td>
+            <select class="order-status-select" aria-label="Status do pedido ${escapeHtml(o.id)}" onchange="window.adminApp.handleOrderStatusChange('${escapeHtml(o.id)}', this.value)">
+              <option value="confirmado" ${o.status === 'confirmado' ? 'selected' : ''}>Confirmado</option>
+              <option value="em_producao" ${o.status === 'em_producao' ? 'selected' : ''}>Em Produção</option>
+              <option value="enviado" ${o.status === 'enviado' ? 'selected' : ''}>Enviado</option>
+              <option value="concluido" ${o.status === 'concluido' ? 'selected' : ''}>Concluído</option>
+              <option value="cancelado" ${o.status === 'cancelado' ? 'selected' : ''}>Cancelado</option>
+            </select>
+          </td>
+          <td>
+            <div class="action-buttons-group">
+              ${cleanDigits.length >= 10 ? `<a href="https://wa.me/${escapeHtml(waTarget)}?text=${waReplyText}" target="_blank" rel="noopener noreferrer" class="action-btn order-wa-mini-btn" title="Chamar cliente no WhatsApp">WA</a>` : ''}
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeConfirmedOrder('${escapeHtml(o.id)}')" title="Remover Pedido">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function handleOrderStatusChange(orderId, newStatus) {
+    if (!assertAdminAccess() || !AUTH_API) return;
+    const res = AUTH_API.updateConfirmedOrderStatus(orderId, newStatus);
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      renderOrdersTable();
+      return;
+    }
+    renderOrdersTable();
+    updateKPIs();
+    showToast(`Status do pedido ${orderId} atualizado.`, 'success');
+  }
+
+  function removeConfirmedOrder(orderId) {
+    if (!assertAdminAccess() || !AUTH_API) return;
+    if (!confirm(`Deseja remover o pedido confirmado ${orderId} da lista?`)) return;
+    const res = AUTH_API.deleteConfirmedOrder(orderId);
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+    renderOrdersTable();
+    updateKPIs();
+    showToast(`Pedido ${orderId} removido.`, 'info');
+  }
+
+  // --- CRUD TEMAS ---
+  function renderThemesTable() {
+    if (!MODULES_API) return;
+    const tbody = document.getElementById('themes-table-body');
+    if (!tbody) return;
+    const themes = MODULES_API.getThemes();
+
+    const shapeNames = {
+      cube: 'Cubo Modular',
+      star: 'Estrela Geométrica',
+      rings: 'Anéis Concêntricos',
+      prism: 'Prisma Facetado'
+    };
+
+    tbody.innerHTML = themes.map(t => `
+      <tr>
+        <td><div class="table-product-icon">${MODULES_API.renderThemeSvg(t.slug, 36)}</div></td>
+        <td><strong>${escapeHtml(t.name)}</strong></td>
+        <td>${escapeHtml(shapeNames[t.shape] || t.shape)}</td>
+        <td>
+          <span class="color-dot-swatch" style="background:${escapeHtml(t.primaryColor)};"></span>
+          <span class="color-dot-swatch" style="background:${escapeHtml(t.accentColor)};"></span>
+        </td>
+        <td>${escapeHtml(t.description || '-')}</td>
+        <td>
+          <div class="action-buttons-group">
+            <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openThemeModal(false, '${escapeHtml(t.id)}')" title="Editar Tema">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeTheme('${escapeHtml(t.id)}')" title="Excluir Tema">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function openThemeModal(fromProduct = false, editId = '') {
+    if (!assertAdminAccess()) return;
+    themeOpenedFromProduct = Boolean(fromProduct);
+    document.getElementById('theme-form').reset();
+    document.getElementById('theme-form-id').value = editId || '';
+    document.getElementById('theme-form-primary').value = '#0B5364';
+    document.getElementById('theme-form-accent').value = '#F25F33';
+
+    if (editId && MODULES_API) {
+      const th = MODULES_API.getThemes().find(t => t.id === editId);
+      if (th) {
+        document.getElementById('theme-modal-title').textContent = 'Editar Tema';
+        document.getElementById('theme-form-name').value = th.name;
+        document.getElementById('theme-form-shape').value = th.shape || 'cube';
+        document.getElementById('theme-form-primary').value = th.primaryColor || '#0B5364';
+        document.getElementById('theme-form-accent').value = th.accentColor || '#F25F33';
+        document.getElementById('theme-form-desc').value = th.description || '';
+      }
+    } else {
+      document.getElementById('theme-modal-title').textContent = 'Cadastrar Novo Tema';
+    }
+
+    document.getElementById('theme-modal-overlay').classList.add('active');
+  }
+
+  function closeThemeModal() {
+    document.getElementById('theme-modal-overlay')?.classList.remove('active');
+  }
+
+  function handleThemeSubmit() {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    const res = MODULES_API.saveTheme({
+      id: document.getElementById('theme-form-id').value || null,
+      name: document.getElementById('theme-form-name').value,
+      shape: document.getElementById('theme-form-shape').value,
+      primaryColor: document.getElementById('theme-form-primary').value,
+      accentColor: document.getElementById('theme-form-accent').value,
+      description: document.getElementById('theme-form-desc').value
+    });
+
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+
+    populateThemeSelect(themeOpenedFromProduct ? res.theme.slug : undefined);
+    renderThemesTable();
+    updateKPIs();
+    closeThemeModal();
+    showToast(`Tema "${res.theme.name}" salvo com sucesso!`, 'success');
+  }
+
+  function removeTheme(id) {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    if (!confirm('Deseja excluir este tema?')) return;
+    const res = MODULES_API.deleteTheme(id);
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+    populateThemeSelect();
+    renderThemesTable();
+    updateKPIs();
+    showToast('Tema removido.', 'info');
+  }
+
+  // --- CRUD CAMPANHAS ---
+  function renderCampaignsTable() {
+    if (!MODULES_API) return;
+    const tbody = document.getElementById('campaigns-table-body');
+    const emptyEl = document.getElementById('empty-campaigns-state');
+    if (!tbody) return;
+
+    const list = MODULES_API.getCampaigns();
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      if (emptyEl) emptyEl.style.display = 'flex';
+      return;
+    }
+    if (emptyEl) emptyEl.style.display = 'none';
+
+    tbody.innerHTML = list.map(c => {
+      const catName = c.categorySlug === 'all' ? 'Todas as Categorias' : MODULES_API.getCategoryName(c.categorySlug);
+      const period = (c.startDate || c.endDate)
+        ? `${c.startDate || 'Início imediato'} até ${c.endDate || 'Indeterminado'}`
+        : 'Contínua';
+      const statusCls = c.status === 'ativa' ? 'status-pronta' : (c.status === 'agendada' ? 'status-encomenda' : 'status-esgotado');
+      const statusLabel = c.status === 'ativa' ? 'Ativa' : (c.status === 'agendada' ? 'Agendada' : 'Pausada');
+
+      return `
+        <tr>
+          <td>
+            <div class="table-product-title">${escapeHtml(c.title)}</div>
+            <div class="table-product-sub">${escapeHtml(c.subtitle || '-')}</div>
+          </td>
+          <td><span class="badge-pill" style="background:${escapeHtml(c.bannerColor)};color:#FFF;">${escapeHtml(c.badgeText)}</span></td>
+          <td>${escapeHtml(catName)}</td>
+          <td>${escapeHtml(period)}</td>
+          <td><span class="status-pill ${statusCls}">${statusLabel}</span></td>
+          <td>
+            <div class="action-buttons-group">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCampaignModal('${escapeHtml(c.id)}')" title="Editar Campanha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeCampaign('${escapeHtml(c.id)}')" title="Excluir Campanha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openCampaignModal(editId = '') {
+    if (!assertAdminAccess()) return;
+    populateCategorySelects();
+    document.getElementById('campaign-form').reset();
+    document.getElementById('cmp-form-id').value = editId || '';
+    document.getElementById('cmp-form-color').value = '#0B5364';
+    document.getElementById('cmp-form-badge').value = 'CAMPANHA';
+
+    if (editId && MODULES_API) {
+      const cmp = MODULES_API.getCampaigns().find(c => c.id === editId);
+      if (cmp) {
+        document.getElementById('campaign-modal-title').textContent = 'Editar Campanha';
+        document.getElementById('cmp-form-title').value = cmp.title;
+        document.getElementById('cmp-form-subtitle').value = cmp.subtitle || '';
+        document.getElementById('cmp-form-badge').value = cmp.badgeText || 'CAMPANHA';
+        document.getElementById('cmp-form-color').value = cmp.bannerColor || '#0B5364';
+        document.getElementById('cmp-form-category').value = cmp.categorySlug || 'all';
+        document.getElementById('cmp-form-status').value = cmp.status || 'ativa';
+        document.getElementById('cmp-form-start').value = cmp.startDate || '';
+        document.getElementById('cmp-form-end').value = cmp.endDate || '';
+      }
+    } else {
+      document.getElementById('campaign-modal-title').textContent = 'Cadastrar Nova Campanha';
+    }
+
+    document.getElementById('campaign-modal-overlay').classList.add('active');
+  }
+
+  function closeCampaignModal() {
+    document.getElementById('campaign-modal-overlay')?.classList.remove('active');
+  }
+
+  function handleCampaignSubmit() {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    const res = MODULES_API.saveCampaign({
+      id: document.getElementById('cmp-form-id').value || null,
+      title: document.getElementById('cmp-form-title').value,
+      subtitle: document.getElementById('cmp-form-subtitle').value,
+      badgeText: document.getElementById('cmp-form-badge').value,
+      bannerColor: document.getElementById('cmp-form-color').value,
+      categorySlug: document.getElementById('cmp-form-category').value,
+      status: document.getElementById('cmp-form-status').value,
+      startDate: document.getElementById('cmp-form-start').value,
+      endDate: document.getElementById('cmp-form-end').value
+    });
+
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+
+    renderCampaignsTable();
+    updateKPIs();
+    closeCampaignModal();
+    showToast(`Campanha "${res.campaign.title}" salva com sucesso!`, 'success');
+  }
+
+  function removeCampaign(id) {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    if (!confirm('Deseja excluir esta campanha?')) return;
+    MODULES_API.deleteCampaign(id);
+    renderCampaignsTable();
+    updateKPIs();
+    showToast('Campanha removida.', 'info');
+  }
+
+  // --- CRUD DESCONTOS ---
+  function toggleDiscountFields() {
+    const type = document.getElementById('dsc-form-type')?.value || 'cupom';
+    const codeGroup = document.getElementById('dsc-code-group');
+    const codeInput = document.getElementById('dsc-form-code');
+    const catGroup = document.getElementById('dsc-category-group');
+
+    if (codeGroup) codeGroup.style.display = type === 'cupom' ? 'flex' : 'none';
+    if (codeInput) codeInput.required = type === 'cupom';
+    if (catGroup) catGroup.style.display = type === 'categoria' ? 'flex' : 'none';
+  }
+
+  function renderDiscountsTable() {
+    if (!MODULES_API) return;
+    const tbody = document.getElementById('discounts-table-body');
+    const emptyEl = document.getElementById('empty-discounts-state');
+    if (!tbody) return;
+
+    const list = MODULES_API.getDiscounts();
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      if (emptyEl) emptyEl.style.display = 'flex';
+      return;
+    }
+    if (emptyEl) emptyEl.style.display = 'none';
+
+    const typeLabels = {
+      cupom: 'Cupom',
+      pix: 'Pagamento Pix',
+      geral: 'Geral na Loja',
+      categoria: 'Por Categoria'
+    };
+
+    tbody.innerHTML = list.map(d => {
+      const targetText = d.type === 'cupom'
+        ? `<code>${escapeHtml(d.code)}</code>`
+        : (d.type === 'categoria' ? escapeHtml(MODULES_API.getCategoryName(d.categorySlug)) : 'Toda a loja');
+      const valText = d.mode === 'valor_fixo' ? formatMoney(d.value) : `${Number(d.value)}% OFF`;
+      const minText = d.minOrder > 0 ? formatMoney(d.minOrder) : 'Sem mínimo';
+      const statusCls = d.status === 'ativo' ? 'status-pronta' : 'status-esgotado';
+
+      return `
+        <tr>
+          <td><strong>${escapeHtml(d.name)}</strong></td>
+          <td><span class="badge-category">${escapeHtml(typeLabels[d.type] || d.type)}</span></td>
+          <td>${targetText}</td>
+          <td><strong class="price-promo">${escapeHtml(valText)}</strong></td>
+          <td>${escapeHtml(minText)}</td>
+          <td><span class="status-pill ${statusCls}">${d.status === 'ativo' ? 'Ativo' : 'Inativo'}</span></td>
+          <td>
+            <div class="action-buttons-group">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openDiscountModal('${escapeHtml(d.id)}')" title="Editar Desconto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeDiscount('${escapeHtml(d.id)}')" title="Excluir Desconto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openDiscountModal(editId = '') {
+    if (!assertAdminAccess()) return;
+    populateCategorySelects();
+    document.getElementById('discount-form').reset();
+    document.getElementById('dsc-form-id').value = editId || '';
+    document.getElementById('dsc-form-min').value = '0';
+
+    if (editId && MODULES_API) {
+      const d = MODULES_API.getDiscounts().find(item => item.id === editId);
+      if (d) {
+        document.getElementById('discount-modal-title').textContent = 'Editar Desconto';
+        document.getElementById('dsc-form-name').value = d.name;
+        document.getElementById('dsc-form-type').value = d.type;
+        document.getElementById('dsc-form-mode').value = d.mode;
+        document.getElementById('dsc-form-code').value = d.code || '';
+        document.getElementById('dsc-form-category').value = d.categorySlug || 'geral';
+        document.getElementById('dsc-form-value').value = d.value;
+        document.getElementById('dsc-form-min').value = d.minOrder || 0;
+        document.getElementById('dsc-form-status').value = d.status || 'ativo';
+      }
+    } else {
+      document.getElementById('discount-modal-title').textContent = 'Cadastrar Novo Desconto';
+    }
+
+    toggleDiscountFields();
+    document.getElementById('discount-modal-overlay').classList.add('active');
+  }
+
+  function closeDiscountModal() {
+    document.getElementById('discount-modal-overlay')?.classList.remove('active');
+  }
+
+  function handleDiscountSubmit() {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    const res = MODULES_API.saveDiscount({
+      id: document.getElementById('dsc-form-id').value || null,
+      name: document.getElementById('dsc-form-name').value,
+      type: document.getElementById('dsc-form-type').value,
+      mode: document.getElementById('dsc-form-mode').value,
+      code: document.getElementById('dsc-form-code').value,
+      categorySlug: document.getElementById('dsc-form-category').value,
+      value: document.getElementById('dsc-form-value').value,
+      minOrder: document.getElementById('dsc-form-min').value,
+      status: document.getElementById('dsc-form-status').value
+    });
+
+    if (!res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
+
+    renderDiscountsTable();
+    updateKPIs();
+    closeDiscountModal();
+    showToast(`Desconto "${res.discount.name}" salvo com sucesso!`, 'success');
+  }
+
+  function removeDiscount(id) {
+    if (!assertAdminAccess() || !MODULES_API) return;
+    if (!confirm('Deseja excluir esta regra de desconto?')) return;
+    MODULES_API.deleteDiscount(id);
+    renderDiscountsTable();
+    updateKPIs();
+    showToast('Desconto removido.', 'info');
+  }
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('admin-toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `<span>${type === 'success' ? '✓' : 'i'}</span> <span>${escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+      setTimeout(() => toast.remove(), 250);
+    }, 3200);
+  }
+
+  function initEvents() {
+    if (eventsInitialized) return;
+    eventsInitialized = true;
+
+    document.getElementById('btn-topbar-primary-action')?.addEventListener('click', handleTopbarPrimaryAction);
+    document.getElementById('modal-close-btn')?.addEventListener('click', closeModal);
+    document.getElementById('btn-confirm-delete')?.addEventListener('click', confirmDelete);
+    document.getElementById('btn-reset-demo')?.addEventListener('click', resetDemoCatalog);
+
+    const fileInput = document.getElementById('form-image-file');
+    if (fileInput) {
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          if (file.size > 5 * 1024 * 1024) {
+            showToast('A imagem excede 5MB. Escolha uma foto menor.', 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            setFormImage(event.target.result);
+            showToast('Foto do produto carregada com sucesso!', 'success');
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    const removeBtn = document.getElementById('btn-remove-photo');
+    if (removeBtn) {
+      removeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setFormImage(null);
+        showToast('Foto removida.', 'info');
+      });
+    }
+
+    const dropzone = document.getElementById('upload-dropzone');
+    if (dropzone) {
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('dragover');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            setFormImage(event.target.result);
+            showToast('Foto do produto carregada com sucesso!', 'success');
+          };
+          reader.readAsDataURL(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    document.getElementById('admin-search-input')?.addEventListener('input', renderTable);
+    document.getElementById('filter-category-select')?.addEventListener('change', renderTable);
+    document.getElementById('filter-status-select')?.addEventListener('change', renderTable);
+    document.getElementById('orders-search-input')?.addEventListener('input', renderOrdersTable);
+    document.getElementById('filter-order-status-select')?.addEventListener('change', renderOrdersTable);
+    document.getElementById('btn-refresh-orders')?.addEventListener('click', () => {
+      renderOrdersTable();
+      updateKPIs();
+      showToast('Pedidos confirmados atualizados.', 'info');
+    });
+
+    ['form-title', 'form-old-price', 'form-price', 'form-badge', 'form-icon-theme'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', updateLivePreview);
+        el.addEventListener('change', updateLivePreview);
+      }
+    });
+
+    const toggleBtn = document.getElementById('mobile-toggle-btn');
+    const sidebar = document.getElementById('admin-sidebar');
+    if (toggleBtn && sidebar) {
+      toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+    }
+
+    ['product-modal-overlay', 'category-modal-overlay', 'theme-modal-overlay', 'campaign-modal-overlay', 'discount-modal-overlay', 'delete-modal-overlay'].forEach(overlayId => {
+      document.getElementById(overlayId)?.addEventListener('click', (e) => {
+        if (e.target.id === overlayId) {
+          e.target.classList.remove('active');
+        }
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        closeCategoryModal();
+        closeThemeModal();
+        closeCampaignModal();
+        closeDiscountModal();
+        closeDeleteModal();
+      }
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (AUTH_API && e.key === AUTH_API.SESSION_KEY) {
+        assertAdminAccess();
+      }
+      if (AUTH_API && e.key === AUTH_API.CONFIRMED_ORDERS_KEY) {
+        renderOrdersTable();
+        updateKPIs();
+      }
+      if (MODULES_API && Object.values(MODULES_API.KEYS).includes(e.key)) {
+        populateCategorySelects();
+        renderCategoriesTable();
+        updateKPIs();
+      }
+    });
+  }
+
+  function bootAdminPanel() {
+    if (!assertAdminAccess()) return;
+    loadAllData();
+    initEvents();
+  }
+
+  window.adminApp = {
+    switchView,
+    openCreateModal,
+    openEditModal,
+    closeModal,
+    handleFormSubmit,
+    openDeleteModal,
+    closeDeleteModal,
+    confirmDelete,
+    resetDemoCatalog,
+    openCategoryModal,
+    closeCategoryModal,
+    handleCategorySubmit,
+    removeCategory,
+    renderOrdersTable,
+    handleOrderStatusChange,
+    removeConfirmedOrder,
+    openThemeModal,
+    closeThemeModal,
+    handleThemeSubmit,
+    removeTheme,
+    openCampaignModal,
+    closeCampaignModal,
+    handleCampaignSubmit,
+    removeCampaign,
+    openDiscountModal,
+    closeDiscountModal,
+    handleDiscountSubmit,
+    removeDiscount,
+    toggleDiscountFields,
+    showToast,
+    handleGateLogin,
+    handleLogout
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootAdminPanel);
+  } else {
+    bootAdminPanel();
+  }
+})();

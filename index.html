@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Majú Lab 3D | Peças Educativas, Sensoriais e Personalizados em Impressão 3D</title>
+  <meta name="description" content="Majú Lab 3D por Júlia & Manuella. Peças educativas, sensoriais, decorativas e presentes personalizados em impressão 3D com filamento PLA de fonte renovável.">
+  <meta name="theme-color" content="#0A5265">
+  <link rel="canonical" href="https://majulab3d.com.br/">
+
+  <!-- Ícones e Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+
+  <!-- Open Graph / WhatsApp / Instagram / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Majú Lab 3D">
+  <meta property="og:title" content="Majú Lab 3D | Peças Educativas e Personalizados em Impressão 3D">
+  <meta property="og:description" content="Criações educativas, sensoriais e presentes sob medida em filamento PLA por Júlia & Manuella. Envio para todo o Brasil.">
+  <meta property="og:url" content="https://majulab3d.com.br/">
+  <meta property="og:image" content="https://majulab3d.com.br/assets/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Majú Lab 3D - Peças educativas, sensoriais e presentes personalizados em impressão 3D">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Majú Lab 3D | Peças Educativas e Personalizados em Impressão 3D">
+  <meta name="twitter:description" content="Criações educativas, sensoriais e presentes sob medida em filamento PLA por Júlia & Manuella.">
+  <meta name="twitter:image" content="https://majulab3d.com.br/assets/og-cover.jpg">
+
+  <!-- Google Fonts: Fredoka (600, 700) e Plus Jakarta Sans (400, 700) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- CSS Principal -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Dados Estruturados JSON-LD (LocalBusiness + Catálogo) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Store",
+        "@id": "https://majulab3d.com.br/#store",
+        "name": "Majú Lab 3D",
+        "description": "Ateliê de impressão 3D focado em peças educativas, sensoriais, recursos pedagógicos e presentes personalizados em filamento PLA.",
+        "url": "https://majulab3d.com.br/",
+        "image": "https://majulab3d.com.br/assets/og-cover.jpg",
+        "logo": "https://majulab3d.com.br/assets/logo-majulab.png",
+        "telephone": "+55-22-99901-0771",
+        "email": "gilmarlepre@hotmail.com",
+        "priceRange": "R$ 9,90 - R$ 150,00",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Rua Cubatão, 346 - Parque das Águas",
+          "addressLocality": "Bom Jesus do Itabapoana",
+          "addressRegion": "RJ",
+          "postalCode": "28360-000",
+          "addressCountry": "BR"
+        },
+        "sameAs": [
+          "https://instagram.com/majulab3d_"
+        ]
+      },
+      {
+        "@type": "ItemList",
+        "name": "Catálogo Majú Lab 3D",
+        "numberOfItems": 12,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "item": {
+              "@type": "Product",
+              "name": "Estrela Sensorial",
+              "sku": "ML3D-CAT-01",
+              "image": "https://majulab3d.com.br/assets/products/estrela-sensorial.jpg",
+              "description": "Estrela geométrica em espiral com movimento tátil relaxante para estimulação e foco.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "25.00", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "item": {
+              "@type": "Product",
+              "name": "Kit Macarrão",
+              "sku": "ML3D-CAT-02",
+              "image": "https://majulab3d.com.br/assets/products/kit-macarrao-sensorial.jpg",
+              "description": "Kit lúdico completo de comidinha em impressão 3D com massa, molho, acompanhamentos e utensílios.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "150.00", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "item": {
+              "@type": "Product",
+              "name": "Dragão Articulado",
+              "sku": "ML3D-CAT-08",
+              "image": "https://majulab3d.com.br/assets/products/dragao-articulado.jpg",
+              "description": "Dragão 3D totalmente articulado com escamas detalhadas e movimento fluido.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "44.90", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "item": {
+              "@type": "Product",
+              "name": "Ligue 4",
+              "sku": "ML3D-CAT-12",
+              "image": "https://majulab3d.com.br/assets/products/ligue-4.jpg",
+              "description": "Clássico desafio de estratégia em 3D para trabalhar atenção, planejamento e raciocínio lógico.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "69.90", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "item": {
+              "@type": "Product",
+              "name": "Poço do Castelo",
+              "sku": "ML3D-CAT-20",
+              "image": "https://majulab3d.com.br/assets/products/poco-do-castelo.jpg",
+              "description": "Castelo medieval em 3D para estratégia, foco, coordenação motora fina e socialização.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "69.90", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "item": {
+              "@type": "Product",
+              "name": "Feira das Frutas",
+              "sku": "ML3D-CAT-22",
+              "image": "https://majulab3d.com.br/assets/products/feira-das-frutas.jpg",
+              "description": "Conjunto completo Fruit Stand com pinça para trabalhar movimento de pinça, contagem e classificação.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "79.90", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 7,
+            "item": {
+              "@type": "Product",
+              "name": "Treino de Cadarço",
+              "sku": "ML3D-CAT-25",
+              "image": "https://majulab3d.com.br/assets/products/treino-de-cadarco.jpg",
+              "description": "Tênis em impressão 3D para treino de autonomia infantil, coordenação bimanual e amarração de cadarço.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "35.00", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 8,
+            "item": {
+              "@type": "Product",
+              "name": "Spinner Tabuada",
+              "sku": "ML3D-CAT-30",
+              "image": "https://majulab3d.com.br/assets/products/spinner-tabuada.jpg",
+              "description": "Conjunto com estojo e discos giratórios em 3D para fixação lúdica e tátil da tabuada.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "69.90", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 9,
+            "item": {
+              "@type": "Product",
+              "name": "Kit Pinturinha",
+              "sku": "ML3D-CAT-32",
+              "image": "https://majulab3d.com.br/assets/products/kit-pinturinha.jpg",
+              "description": "Kit criativo com peças em 3D para colorir, mini paleta de tintas e pincel.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "9.90", "availability": "https://schema.org/PreOrder" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 10,
+            "item": {
+              "@type": "Product",
+              "name": "Presépio Verdadeiro",
+              "sku": "ML3D-CAT-33",
+              "image": "https://majulab3d.com.br/assets/products/natal-presepio-verdadeiro.jpg",
+              "description": "Presépio em impressão 3D com base canelada, Sagrada Família, árvore com estrela e vela iluminada.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "69.90", "availability": "https://schema.org/InStock" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 11,
+            "item": {
+              "@type": "Product",
+              "name": "Árvore da Família Personalizada",
+              "sku": "ML3D-CAT-39",
+              "image": "https://majulab3d.com.br/assets/products/natal-arvore-da-familia.jpg",
+              "description": "Árvore da Família personalizada em 3D com os nomes desejados, acompanhada da Sagrada Família e porta-vela.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "89.90", "availability": "https://schema.org/PreOrder" }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 12,
+            "item": {
+              "@type": "Product",
+              "name": "Presépio Completo com Arco",
+              "sku": "ML3D-CAT-40",
+              "image": "https://majulab3d.com.br/assets/products/natal-presepio-de-natal.jpg",
+              "description": "Presépio completo em base canelada dupla com arco decorado, estrela, Sagrada Família e Reis Magos.",
+              "offers": { "@type": "Offer", "priceCurrency": "BRL", "price": "99.90", "availability": "https://schema.org/InStock" }
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+
+  <!-- ==================== CABEÇALHO / HEADER ==================== -->
+  <header class="site-header" id="inicio">
+    <!-- Faixa Superior Institucional -->
+    <div class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-tagline">
+          <span>Ateliê de Júlia &amp; Manuella • Bom Jesus do Itabapoana - RJ</span>
+        </div>
+        <div class="topbar-info">
+          <span>Filamento PLA de fonte renovável • Envio para todo o Brasil</span>
+          <a href="https://instagram.com/majulab3d_" target="_blank" rel="noopener noreferrer" class="topbar-instagram-link" title="Instagram @majulab3d_">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-tiny-icon" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            <span>@majulab3d_</span>
+          </a>
+          <span id="admin-session-topbar-slot"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra Principal -->
+    <div class="main-header">
+      <div class="container main-header-inner">
+        <!-- Busca -->
+        <div class="header-search">
+          <form id="search-form" role="search">
+            <input type="search" id="search-input" placeholder="O que você procura hoje?" autocomplete="off" aria-label="Buscar produtos">
+            <button type="submit" aria-label="Buscar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Logotipo Central Majú Lab 3D -->
+        <a href="#inicio" class="header-logo" aria-label="Majú Lab 3D Início">
+          <div class="logo-symbol">
+            <img src="assets/logo-majulab.png" alt="Logo Majú Lab 3D" width="58" height="58" class="maju-logo-img">
+          </div>
+          <div class="logo-text">
+            <span class="brand-title">Majú <span class="accent-lab">Lab 3D</span></span>
+            <span class="brand-subtitle">Criações &amp; Impressão 3D</span>
+          </div>
+        </a>
+
+        <!-- Ações do Cabeçalho -->
+        <div class="header-actions">
+          <a href="https://wa.me/5522999010771?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20Maj%C3%BA%20Lab%203D%20e%20gostaria%20de%20atendimento." target="_blank" rel="noopener noreferrer" class="header-btn" title="Atendimento via WhatsApp">
+            <div class="icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </div>
+            <span>Atendimento</span>
+          </a>
+
+          <button type="button" id="account-header-btn" class="header-btn" title="Acessar minha conta">
+            <div class="icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <span id="account-header-label">Acessar minha conta</span>
+          </button>
+
+          <span id="admin-header-action-slot" class="is-hidden"></span>
+
+          <button type="button" class="header-btn cart-btn" id="open-cart-btn" aria-label="Abrir Carrinho">
+            <div class="icon-wrap cart-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span class="cart-badge" id="cart-counter">0</span>
+            </div>
+            <span>Meu carrinho</span>
+          </button>
+
+          <!-- Botão Menu Mobile -->
+          <button type="button" class="mobile-menu-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="main-nav">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegação -->
+    <nav class="main-nav" id="main-nav" aria-label="Navegação Principal">
+      <div class="container">
+        <ul class="nav-list">
+          <li class="active"><a href="#inicio">Início</a></li>
+          <li class="has-dropdown">
+            <a href="#produtos">Catálogo 3D <span class="arrow-down" aria-hidden="true">▾</span></a>
+            <ul class="dropdown-menu" id="nav-categories-dropdown">
+              <li><a href="#produtos" data-filter="all">Todos os Produtos</a></li>
+            </ul>
+          </li>
+          <li><a href="#personalizados">Personalizados</a></li>
+          <li><a href="#quem-somos">Quem somos</a></li>
+          <li><a href="#contato">Contato</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="site-main">
+
+    <!-- HERO SECTION -->
+    <section class="hero-section" aria-label="Apresentação Majú Lab 3D">
+      <div class="container hero-inner">
+        <div class="hero-content">
+          <span class="hero-eyebrow">Impressão 3D artesanal • Júlia &amp; Manuella</span>
+          <h1 class="hero-title">Criatividade que constrói possibilidades em impressão 3D</h1>
+          <p class="hero-subtitle">
+            Peças sensoriais, jogos pedagógicos, recursos terapêuticos e presentes personalizados produzidos em filamento PLA de fonte renovável, com acabamento cuidadoso e envio para todo o Brasil.
+          </p>
+          <div class="hero-actions">
+            <a href="#produtos" class="hero-btn-primary">Explorar Catálogo</a>
+            <a href="#personalizados" class="hero-btn-secondary">Encomendar Personalizado</a>
+          </div>
+          <div class="hero-trust-row">
+            <span>40+ criações no catálogo</span>
+            <span>Pix ou até 3x sem juros no cartão</span>
+            <span>Atendimento direto no WhatsApp</span>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-photo-grid">
+            <figure class="hero-photo-card hero-photo-main">
+              <img src="assets/products/dragao-articulado.jpg" alt="Dragão articulado impresso em 3D em filamento bicolor roxo e vinho" width="605" height="807">
+            </figure>
+            <figure class="hero-photo-card">
+              <img src="assets/products/feira-das-frutas.jpg" alt="Jogo pedagógico Feira das Frutas em impressão 3D com pinça e roleta" width="700" height="525">
+            </figure>
+            <figure class="hero-photo-card">
+              <img src="assets/products/natal-presepio-de-natal.jpg" alt="Presépio completo com arco decorativo produzido em impressão 3D" width="404" height="537">
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAIXA DE DIFERENCIAIS -->
+    <section class="perks-strip" aria-label="Diferenciais da loja">
+      <div class="container perks-grid">
+        <div class="perk-item">
+          <div class="perk-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          </div>
+          <div class="perk-text">
+            <strong>Pagamento via Pix e Cartão</strong>
+            <span>Praticidade e segurança em cada pedido</span>
+          </div>
+        </div>
+
+        <div class="perk-item">
+          <div class="perk-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="perk-text">
+            <strong>Até 3x sem juros</strong>
+            <span>Parcelamento facilitado no cartão</span>
+          </div>
+        </div>
+
+        <div class="perk-item">
+          <div class="perk-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <div class="perk-text">
+            <strong>Filamento PLA Renovável</strong>
+            <span>Material biodegradável de origem vegetal</span>
+          </div>
+        </div>
+
+        <div class="perk-item">
+          <div class="perk-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <div class="perk-text">
+            <strong>Acabamento Artesanal</strong>
+            <span>Peças revisadas uma a uma no ateliê</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAMPANHAS ATIVAS (EXIBIDO QUANDO HÁ CAMPANHAS NO PAINEL ADMIN) -->
+    <section class="campaigns-banner-section is-hidden" id="active-campaigns-section" aria-label="Campanhas em destaque">
+      <div class="container" id="active-campaigns-container"></div>
+    </section>
+
+    <!-- VITRINE: DESTAQUES DO CATÁLOGO -->
+    <section class="showcase-section" id="lancamentos">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Destaques do Catálogo</h2>
+            <p class="section-desc">Seleção de peças educativas, sensoriais e decorativas em impressão 3D</p>
+          </div>
+          <div class="carousel-controls">
+            <button type="button" class="carousel-btn prev-btn" id="prev-lancamentos" aria-label="Produtos anteriores">❮</button>
+            <button type="button" class="carousel-btn next-btn" id="next-lancamentos" aria-label="Próximos produtos">❯</button>
+          </div>
+        </div>
+
+        <div class="product-carousel" id="carousel-lancamentos">
+          <!-- Preenchido dinamicamente por script.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VITRINE: CATÁLOGO COMPLETO -->
+    <section class="showcase-section showcase-catalog" id="produtos">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Catálogo Majú Lab 3D</h2>
+            <p class="section-desc" id="catalog-count-subtitle">Explore todas as criações do nosso catálogo digital</p>
+          </div>
+          <div class="category-filter-tags" id="category-filter-tags" role="tablist" aria-label="Filtrar produtos por categoria">
+            <button type="button" class="filter-tag active" role="tab" aria-selected="true" data-filter="all">Todos</button>
+          </div>
+        </div>
+
+        <div class="products-grid" id="main-products-grid">
+          <!-- Preenchido dinamicamente por script.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO PERSONALIZADOS (BRIEFING DE ENCOMENDA) -->
+    <section class="custom-orders-section" id="personalizados">
+      <div class="container custom-orders-inner">
+        <div class="custom-orders-info">
+          <span class="focus-tag">Projetos Sob Medida</span>
+          <h2 class="focus-title">Encomende uma peça personalizada</h2>
+          <p class="focus-paragraph">
+            Quer personalizar cores, incluir nomes da família, adaptar um recurso terapêutico ou criar um tema exclusivo para festa ou presente? Preencha o briefing ao lado para enviarmos um orçamento rápido pelo WhatsApp.
+          </p>
+          <ul class="custom-checklist">
+            <li>Escolha de cores em filamento PLA sob consulta</li>
+            <li>Personalização de nomes, letras e temas especiais</li>
+            <li>Orçamento e prazo combinados antes da produção</li>
+          </ul>
+          <div class="custom-direct-links">
+            <span>Prefere conversar direto?</span>
+            <a href="https://wa.me/5522999010771?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20uma%20encomenda%20personalizada%20em%203D." target="_blank" rel="noopener noreferrer" class="custom-wa-link">WhatsApp (22) 99901-0771</a>
+            <a href="https://wa.me/5522997674063?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20uma%20encomenda%20personalizada%20em%203D." target="_blank" rel="noopener noreferrer" class="custom-wa-link">WhatsApp (22) 99767-4063</a>
+          </div>
+        </div>
+
+        <form class="custom-briefing-form" id="custom-order-form">
+          <h3>Briefing da sua encomenda</h3>
+          <div class="briefing-row">
+            <div class="briefing-field">
+              <label for="custom-name">Seu nome</label>
+              <input type="text" id="custom-name" placeholder="Ex: Ana Paula" autocomplete="name">
+            </div>
+            <div class="briefing-field">
+              <label for="custom-theme">Tema ou ideia desejada <span class="required">*</span></label>
+              <input type="text" id="custom-theme" placeholder="Ex: Lembrancinha dinossauro, nome em 3D..." required>
+            </div>
+          </div>
+
+          <div class="briefing-row">
+            <div class="briefing-field">
+              <label for="custom-size">Tamanho aproximado</label>
+              <select id="custom-size">
+                <option value="Mini (até 10 cm)">Mini (até 10 cm)</option>
+                <option value="Médio (10 a 20 cm)" selected>Médio (10 a 20 cm)</option>
+                <option value="Grande (acima de 20 cm)">Grande (acima de 20 cm)</option>
+                <option value="A definir no orçamento">A definir no orçamento</option>
+              </select>
+            </div>
+            <div class="briefing-field">
+              <label for="custom-deadline">Prazo desejado</label>
+              <input type="text" id="custom-deadline" placeholder="Ex: Para dia 20/12 ou sem urgência">
+            </div>
+          </div>
+
+          <div class="briefing-field">
+            <label for="custom-ref-file">Imagem de referência (opcional)</label>
+            <input type="file" id="custom-ref-file" accept="image/*,.pdf" class="briefing-file-input">
+            <span class="briefing-hint" id="custom-ref-hint">Ao abrir o WhatsApp, anexe a imagem selecionada diretamente na conversa.</span>
+          </div>
+
+          <div class="briefing-field">
+            <label for="custom-notes">Cores e detalhes adicionais</label>
+            <textarea id="custom-notes" rows="3" placeholder="Conte quantas unidades precisa, cores preferidas ou outros detalhes..."></textarea>
+          </div>
+
+          <button type="submit" class="briefing-submit-btn">Enviar Briefing pelo WhatsApp</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SEÇÃO QUEM SOMOS -->
+    <section class="focus-section" id="quem-somos">
+      <div class="container focus-inner">
+        <div class="focus-text-block">
+          <span class="focus-tag">Quem Somos</span>
+          <h2 class="focus-title">Feito com tecnologia 3D e cuidado artesanal</h2>
+
+          <div class="focus-founders-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="badge-inline-icon" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span>Júlia &amp; Manuella • Bom Jesus do Itabapoana - RJ</span>
+          </div>
+
+          <p class="focus-paragraph">
+            No <strong>Majú Lab 3D</strong>, unimos manufatura aditiva com cuidado artesanal. Desenvolvemos peças educativas, sensoriais e presentes pensados para estimular o aprendizado, a coordenação motora, o foco e momentos em família.
+          </p>
+          <p class="focus-paragraph">
+            Cada item é impresso em <strong>filamento PLA de fonte renovável</strong> (derivado de fontes vegetais como milho e cana-de-açúcar) e passa por revisão manual de acabamento antes do envio. Para peças infantis, consulte sempre a faixa etária recomendada e o uso supervisionado quando houver peças pequenas.
+          </p>
+
+          <div class="focus-stats">
+            <div class="stat-item">
+              <span class="stat-number">PLA</span>
+              <span class="stat-label">Filamento de fonte renovável</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number" id="about-total-items">40</span>
+              <span class="stat-label">Itens no Catálogo</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number">Sob Medida</span>
+              <span class="stat-label">Personalização Exclusiva</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="focus-media-block">
+          <div class="atelier-showcase">
+            <div class="atelier-photo-grid">
+              <figure class="atelier-photo-item">
+                <img src="assets/products/kit-macarrao-sensorial.jpg" alt="Kit Macarrão lúdico com massa, molho e utensílios em impressão 3D" width="605" height="807" loading="lazy">
+              </figure>
+              <figure class="atelier-photo-item">
+                <img src="assets/products/torre-parafuso.jpg" alt="Torre Parafuso geométrica colorida para coordenação motora" width="908" height="1210" loading="lazy">
+              </figure>
+              <figure class="atelier-photo-item">
+                <img src="assets/products/spinner-tabuada.jpg" alt="Spinner Tabuada com discos giratórios coloridos em impressão 3D" width="605" height="807" loading="lazy">
+              </figure>
+              <figure class="atelier-photo-item">
+                <img src="assets/products/natal-arvore-da-familia.jpg" alt="Árvore da Família personalizada em impressão 3D com nomes" width="409" height="536" loading="lazy">
+              </figure>
+            </div>
+            <p class="atelier-caption">Peças reais produzidas no nosso ateliê em Bom Jesus do Itabapoana - RJ</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO NEWSLETTER -->
+    <section class="newsletter-section">
+      <div class="container newsletter-inner">
+        <div class="newsletter-content">
+          <span class="news-subtitle">Fique por dentro</span>
+          <h2 class="news-title">Receba os novos lançamentos do Lab</h2>
+          <p class="news-text">Cadastre-se para receber novidades, coleções sazonais e peças personalizadas em primeira mão.</p>
+        </div>
+
+        <form class="newsletter-form" id="newsletter-form">
+          <div class="input-group">
+            <input type="email" id="newsletter-email-input" placeholder="Digite seu melhor e-mail..." required aria-label="Seu e-mail">
+            <button type="submit" class="news-btn" aria-label="Inscrever-se">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          </div>
+          <span class="news-privacy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-tiny-icon" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Seus dados são usados apenas para novidades. Leia a <a href="politica-de-privacidade.html" class="news-privacy-link">Política de Privacidade</a>.</span>
+          </span>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== RODAPÉ ==================== -->
+  <footer class="site-footer" id="contato">
+    <div class="container footer-top">
+      <div class="footer-grid">
+        <!-- Coluna 1: Navegação e Políticas -->
+        <div class="footer-col">
+          <h3 class="footer-title">Navegação &amp; Políticas</h3>
+          <ul class="footer-links" id="footer-links-list">
+            <li><a href="#inicio">Início</a></li>
+            <li><a href="#produtos" data-filter="all">Catálogo Completo</a></li>
+            <li><a href="#personalizados">Projetos Personalizados</a></li>
+            <li><a href="#quem-somos">Quem somos</a></li>
+            <li><a href="prazos-e-entrega.html">Prazos de Produção e Entrega</a></li>
+            <li><a href="trocas-e-devolucoes.html">Trocas e Devoluções</a></li>
+            <li><a href="politica-de-privacidade.html">Política de Privacidade (LGPD)</a></li>
+          </ul>
+        </div>
+
+        <!-- Coluna 2: Contato & Dados da Empresa (único local com Razão Social / CNPJ / Endereço) -->
+        <div class="footer-col">
+          <h3 class="footer-title">Fale com o Majú Lab 3D</h3>
+          <ul class="footer-contact-list">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <div>
+                <strong>WhatsApp / Telefones:</strong>
+                <a href="https://wa.me/5522999010771?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20Maj%C3%BA%20Lab%203D." target="_blank" rel="noopener noreferrer">(22) 99901-0771</a> •
+                <a href="https://wa.me/5522997674063?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20Maj%C3%BA%20Lab%203D." target="_blank" rel="noopener noreferrer">(22) 99767-4063</a>
+              </div>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+              <div>
+                <strong>Instagram:</strong>
+                <a href="https://instagram.com/majulab3d_" target="_blank" rel="noopener noreferrer">@majulab3d_</a>
+              </div>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              <div>
+                <strong>E-mail:</strong>
+                <a href="mailto:gilmarlepre@hotmail.com">gilmarlepre@hotmail.com</a>
+              </div>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <div>
+                <strong>Ateliê &amp; Dados Fiscais:</strong>
+                <span>Rua Cubatão, 346 - Parque das Águas, Bom Jesus do Itabapoana - RJ • CEP 28.360-000<br>70.136.621 JULIA LINHARES PEREIRA LEPRE (ME) • CNPJ 70.136.621/0001-82</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Coluna 3: Marca & Redes -->
+        <div class="footer-col">
+          <div class="footer-brand-box">
+            <img src="assets/logo-majulab.png" alt="Logo Majú Lab 3D" width="56" height="56" class="footer-logo-img">
+            <div>
+              <strong class="footer-brand-name">Majú Lab 3D</strong>
+              <span class="footer-brand-cnpj">Júlia &amp; Manuella</span>
+            </div>
+          </div>
+          <p class="footer-text">Criações em impressão 3D desenvolvidas com cuidado artesanal em Bom Jesus do Itabapoana - RJ.</p>
+          <div class="footer-social-wrap">
+            <a href="https://instagram.com/majulab3d_" target="_blank" rel="noopener noreferrer" class="footer-instagram-btn" title="Siga nosso Instagram @majulab3d_">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-tiny-icon" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+              <span>Siga @majulab3d_ no Instagram</span>
+            </a>
+          </div>
+          <div class="security-badges">
+            <span class="badge-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-tiny-icon" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Navegação Segura
+            </span>
+            <span class="badge-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-tiny-icon" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+              Envio para todo o Brasil
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meios de Pagamento Padronizados (Pix e Cartão até 3x com selos em logo SVG) -->
+      <div class="payment-methods-strip">
+        <span class="payment-title">Formas de Pagamento (Pix e Cartão em até 3x sem juros):</span>
+        <div class="payment-icons">
+          <!-- Logo Pix -->
+          <span class="pay-logo-badge" title="Pix">
+            <svg viewBox="0 0 88 28" width="66" height="21" role="img" aria-label="Pix">
+              <g transform="translate(4,4)">
+                <path d="M10 1.5l4.2 4.2-2.4 2.4a2.5 2.5 0 0 1-3.6 0L5.8 5.7 10 1.5zM18.5 10l-4.2 4.2-2.4-2.4a2.5 2.5 0 0 1 0-3.6l2.4-2.4L18.5 10zM10 18.5l-4.2-4.2 2.4-2.4a2.5 2.5 0 0 1 3.6 0l2.4 2.4-4.2 4.2zM1.5 10l4.2-4.2 2.4 2.4a2.5 2.5 0 0 1 0 3.6l-2.4 2.4L1.5 10z" fill="#32BCAD"/>
+              </g>
+              <text x="30" y="19" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#0E2733">pix</text>
+            </svg>
+          </span>
+
+          <!-- Logo Visa -->
+          <span class="pay-logo-badge" title="Cartão Visa">
+            <svg viewBox="0 0 72 28" width="54" height="21" role="img" aria-label="Visa">
+              <text x="36" y="20" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="800" font-style="italic" letter-spacing="0.5" fill="#1A1F71">VISA</text>
+            </svg>
+          </span>
+
+          <!-- Logo Mastercard -->
+          <span class="pay-logo-badge" title="Cartão Mastercard">
+            <svg viewBox="0 0 108 28" width="84" height="21" role="img" aria-label="Mastercard">
+              <circle cx="15" cy="14" r="8.5" fill="#EB001B"/>
+              <circle cx="25" cy="14" r="8.5" fill="#F79E1B" fill-opacity="0.9"/>
+              <text x="39" y="18" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0E2733">Mastercard</text>
+            </svg>
+          </span>
+
+          <!-- Logo Elo -->
+          <span class="pay-logo-badge" title="Cartão Elo">
+            <svg viewBox="0 0 68 28" width="52" height="21" role="img" aria-label="Elo">
+              <circle cx="15" cy="14" r="7.5" fill="none" stroke="#FFCB05" stroke-width="3" stroke-dasharray="16 32" stroke-dashoffset="0"/>
+              <circle cx="15" cy="14" r="7.5" fill="none" stroke="#00A4E0" stroke-width="3" stroke-dasharray="16 32" stroke-dashoffset="-16"/>
+              <circle cx="15" cy="14" r="7.5" fill="none" stroke="#EF4123" stroke-width="3" stroke-dasharray="16 32" stroke-dashoffset="-32"/>
+              <text x="29" y="18.5" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#0E2733">elo</text>
+            </svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Copyright -->
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <p>Copyright © 2026 Majú Lab 3D. Todos os direitos reservados.</p>
+        <p class="powered-by">Impressão 3D sob medida em Bom Jesus do Itabapoana - RJ</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== ELEMENTOS FLUTUANTES ==================== -->
+  <a href="https://wa.me/5522999010771?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20Maj%C3%BA%20Lab%203D%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener noreferrer" class="whatsapp-float" aria-label="Fale com o Majú Lab 3D no WhatsApp">
+    <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+      <path d="M16 2.5C8.5 2.5 2.5 8.5 2.5 16c0 2.6.7 5 2 7.1L3 30l7.2-1.5c2 1.1 4.3 1.8 6.8 1.8 7.5 0 13.5-6 13.5-13.5S24.5 2.5 16 2.5zm0 24.5c-2.2 0-4.3-.6-6.1-1.7l-.4-.3-4.5.9 1-4.4-.3-.5c-1.2-1.9-1.9-4.1-1.9-6.4 0-6.6 5.4-12 12-12s12 5.4 12 12-5.4 12-12 12zm6.6-9c-.4-.2-2.1-1-2.4-1.2-.3-.1-.6-.2-.8.2-.3.4-1 1.2-1.2 1.5-.2.2-.5.3-.9.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8.2-.2.4-.4.5-.6.2-.2.3-.4.4-.6.1-.2.1-.4 0-.6-.1-.2-.8-2-1.2-2.7-.3-.7-.7-.6-.9-.6h-.8c-.3 0-.7.1-1.1.5-.4.4-1.5 1.5-1.5 3.6 0 2.1 1.5 4.2 1.7 4.5.2.3 3 4.6 7.3 6.4 1 .4 1.8.7 2.4.9 1 .3 2 .3 2.7.2.8-.1 2.5-1 2.8-2 .4-.9.4-1.8.3-2-.1-.2-.4-.3-.8-.5z"/>
+    </svg>
+    <span class="whatsapp-tooltip">Dúvidas ou encomendas 3D? Fale com a gente!</span>
+  </a>
+
+  <!-- ==================== CARRINHO LATERAL (DRAWER) ==================== -->
+  <div class="cart-drawer-overlay" id="cart-overlay"></div>
+  <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="drawer-cart-icon" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <h3 id="cart-drawer-title">Meu Carrinho (<span id="drawer-count">0</span>)</h3>
+      </div>
+      <button type="button" class="close-drawer-btn" id="close-cart-btn" aria-label="Fechar Carrinho">&times;</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-items">
+      <div class="empty-cart-state" id="empty-cart-msg">
+        <p>Seu carrinho está vazio no momento.</p>
+        <button type="button" class="btn-start-shopping" id="btn-start-shopping">Explorar Criações 3D</button>
+      </div>
+      <div class="cart-items-list" id="cart-items-list"></div>
+    </div>
+
+    <div class="drawer-footer is-hidden" id="drawer-footer">
+      <div class="coupon-box">
+        <input type="text" id="coupon-code-input" placeholder="Cupom de desconto (se houver)" aria-label="Cupom de desconto">
+        <button type="button" class="coupon-apply-btn" id="coupon-apply-btn">Aplicar</button>
+      </div>
+      <div id="applied-coupon-info" class="applied-coupon-info is-hidden"></div>
+
+      <div class="cart-summary-line">
+        <span>Subtotal:</span>
+        <strong id="cart-subtotal">R$ 0,00</strong>
+      </div>
+      <div class="cart-summary-line cart-discount-line is-hidden" id="cart-discount-line">
+        <span>Descontos aplicados:</span>
+        <strong id="cart-discount-amount">- R$ 0,00</strong>
+      </div>
+      <div class="cart-summary-line cart-total-line">
+        <span>Total:</span>
+        <strong id="cart-final-total">R$ 0,00</strong>
+      </div>
+      <div class="cart-pix-highlight is-hidden" id="cart-pix-row">
+        <span id="cart-pix-label">No Pix:</span>
+        <strong id="cart-pix-total">R$ 0,00</strong>
+      </div>
+
+      <p class="shipping-hint">Combine frete e personalizações via WhatsApp após finalizar.</p>
+      <button type="button" class="checkout-btn" id="checkout-btn">
+        Finalizar Pedido
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MODAL ACESSAR MINHA CONTA (LOGIN / PERFIL) ==================== -->
+  <div class="info-modal-overlay" id="account-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="account-modal-heading" aria-hidden="true">
+    <div class="info-modal-card account-modal-card">
+      <button type="button" class="close-modal-btn" id="close-account-modal-btn" aria-label="Fechar">&times;</button>
+
+      <div class="account-modal-logo">
+        <img src="assets/logo-majulab.png" alt="Logo Majú Lab 3D" width="76" height="76">
+      </div>
+
+      <!-- Estado Deslogado: Login ou Cadastro -->
+      <div id="account-guest-view">
+        <h3 class="account-modal-title" id="account-modal-heading">Acessar minha conta</h3>
+        <p class="account-modal-subtitle">Entre com seu perfil para gerenciar sua sessão na loja.</p>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab-btn active" id="tab-login-btn">Entrar</button>
+          <button type="button" class="auth-tab-btn" id="tab-register-btn">Criar Conta (Cliente)</button>
+        </div>
+
+        <div id="auth-error-msg" class="auth-alert auth-alert-error is-hidden"></div>
+
+        <!-- Formulário de Login -->
+        <form id="login-form" class="auth-form">
+          <div class="auth-field">
+            <label for="login-identifier">E-mail ou usuário</label>
+            <input type="text" id="login-identifier" placeholder="seu@email.com" required autocomplete="username">
+          </div>
+          <div class="auth-field">
+            <label for="login-password">Senha</label>
+            <input type="password" id="login-password" placeholder="Digite sua senha" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="auth-submit-btn">Entrar na Conta</button>
+        </form>
+
+        <!-- Formulário de Cadastro (Sempre Cliente / Comprador) -->
+        <form id="register-form" class="auth-form is-hidden">
+          <div class="auth-field">
+            <label for="reg-name">Nome completo</label>
+            <input type="text" id="reg-name" placeholder="Seu nome" required>
+          </div>
+          <div class="auth-field">
+            <label for="reg-email">E-mail</label>
+            <input type="email" id="reg-email" placeholder="seu@email.com" required>
+          </div>
+          <div class="auth-field">
+            <label for="reg-phone">WhatsApp (opcional)</label>
+            <input type="text" id="reg-phone" placeholder="(22) 99999-9999">
+          </div>
+          <div class="auth-field">
+            <label for="reg-password">Crie uma senha (mín. 6 caracteres)</label>
+            <input type="password" id="reg-password" minlength="6" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="auth-submit-btn">Criar Conta de Cliente</button>
+        </form>
+      </div>
+
+      <!-- Estado Logado: Cliente ou Administrador -->
+      <div id="account-logged-view" class="is-hidden">
+        <div class="account-profile-banner" id="account-profile-banner"></div>
+        <div class="account-actions-stack" id="account-actions-stack"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CONFIRMAÇÃO DE PEDIDO (ETAPA OBRIGATÓRIA) ==================== -->
+  <div class="info-modal-overlay" id="checkout-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-heading" aria-hidden="true">
+    <div class="info-modal-card account-modal-card checkout-modal-card">
+      <button type="button" class="close-modal-btn" id="close-checkout-modal-btn" aria-label="Fechar">&times;</button>
+
+      <h3 class="account-modal-title" id="checkout-modal-heading">Confirmar Pedido</h3>
+      <p class="account-modal-subtitle">Revise os itens e informe seus dados para validar o envio do pedido.</p>
+
+      <div class="checkout-summary-box" id="checkout-summary-box"></div>
+      <div id="checkout-error-msg" class="auth-alert auth-alert-error is-hidden"></div>
+
+      <form id="checkout-confirm-form" class="auth-form">
+        <div class="auth-field">
+          <label for="checkout-customer-name">Seu nome completo *</label>
+          <input type="text" id="checkout-customer-name" placeholder="Ex: Maria Clara" required autocomplete="name">
+        </div>
+        <div class="auth-field">
+          <label for="checkout-customer-phone">WhatsApp para confirmação *</label>
+          <input type="tel" id="checkout-customer-phone" placeholder="(22) 99999-9999" required autocomplete="tel">
+        </div>
+        <div class="auth-field">
+          <label for="checkout-payment-method">Forma de pagamento *</label>
+          <select id="checkout-payment-method" required>
+            <option value="pix">Pix</option>
+            <option value="cartao">Cartão de Crédito (até 3x sem juros)</option>
+          </select>
+        </div>
+        <div class="auth-field">
+          <label for="checkout-notes">Cores ou observações (opcional)</label>
+          <input type="text" id="checkout-notes" placeholder="Ex: Filamento azul, entrega via Correios...">
+        </div>
+
+        <label class="checkout-confirm-check">
+          <input type="checkbox" id="checkout-explicit-confirm" required>
+          <span>Confirmo os itens acima e desejo concluir este pedido com o atendimento pelo WhatsApp.</span>
+        </label>
+
+        <div class="checkout-modal-actions">
+          <button type="button" class="btn-account-logout" id="cancel-checkout-btn">Voltar ao Carrinho</button>
+          <button type="submit" class="auth-submit-btn">Confirmar Pedido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE INFORMAÇÕES ==================== -->
+  <div class="info-modal-overlay" id="info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="info-modal-card">
+      <button type="button" class="close-modal-btn" id="close-info-modal-btn" aria-label="Fechar">&times;</button>
+      <div class="modal-icon-badge" id="modal-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="38" height="38" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </div>
+      <h3 id="modal-title">Título Informativo</h3>
+      <div id="modal-body" class="modal-body-text">Conteúdo</div>
+      <button type="button" class="modal-action-btn" id="confirm-info-modal-btn">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts do Sistema (com defer) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="store-config.js" defer></script>
+  <script src="supabase-client.js" defer></script>
+  <script src="store-modules.js" defer></script>
+  <script src="catalog-data.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>
