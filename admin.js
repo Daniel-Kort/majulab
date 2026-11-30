@@ -84,34 +84,57 @@
     return false;
   }
 
-  function handleGateLogin() {
+  async function handleGateLogin() {
     if (!AUTH_API) return;
     const idVal = document.getElementById('gate-identifier')?.value || '';
     const passVal = document.getElementById('gate-password')?.value || '';
     const errorEl = document.getElementById('auth-gate-error');
-
-    const res = AUTH_API.login(idVal, passVal);
-    if (!res.ok) {
-      if (errorEl) {
-        errorEl.style.display = 'block';
-        errorEl.textContent = res.message;
-      }
-      return;
-    }
-
-    if (res.session.role !== 'admin') {
-      if (errorEl) {
-        errorEl.style.display = 'block';
-        errorEl.textContent = 'Esta conta pertence ao perfil Cliente / Comprador. Redirecionando para a loja...';
-      }
-      setTimeout(() => {
-        window.location.replace('index.html');
-      }, 1200);
-      return;
-    }
+    const submitBtn = document.querySelector('#admin-gate-form button[type="submit"]');
 
     if (errorEl) errorEl.style.display = 'none';
-    bootAdminPanel();
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verificando...';
+    }
+
+    try {
+      const fn = AUTH_API.loginAsync || AUTH_API.login;
+      const res = await fn.call(AUTH_API, idVal, passVal);
+      if (!res.ok) {
+        if (errorEl) {
+          errorEl.style.display = 'block';
+          errorEl.textContent = res.message || 'E-mail ou senha inválidos.';
+        }
+        return;
+      }
+
+      if (res.session.role !== 'admin') {
+        if (errorEl) {
+          errorEl.style.display = 'block';
+          errorEl.textContent = 'Esta conta pertence ao perfil Cliente / Comprador. Redirecionando para a loja...';
+        }
+        setTimeout(() => {
+          window.location.replace('index.html');
+        }, 1200);
+        return;
+      }
+
+      if (errorEl) errorEl.style.display = 'none';
+      assertAdminAccess();
+      loadAllData();
+      initEvents();
+    } catch (err) {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.textContent = 'Erro ao processar login: ' + (err.message || 'Tente novamente.');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Entrar no Painel Admin';
+      }
+    }
   }
 
   function handleLogout() {
@@ -1271,7 +1294,10 @@
     });
   }
 
-  function bootAdminPanel() {
+  async function bootAdminPanel() {
+    if (AUTH_API && typeof AUTH_API.initSession === 'function') {
+      await AUTH_API.initSession();
+    }
     if (!assertAdminAccess()) return;
     loadAllData();
     initEvents();
