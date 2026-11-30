@@ -172,6 +172,7 @@
     if (actionBtnLabel) actionBtnLabel.textContent = meta.btn;
 
     document.getElementById('admin-sidebar')?.classList.remove('open');
+    document.getElementById('sidebar-backdrop')?.classList.remove('active');
 
     if (viewName === 'orders') renderOrdersTable();
     if (viewName === 'categories') renderCategoriesTable();
@@ -1255,8 +1256,28 @@
 
     const toggleBtn = document.getElementById('mobile-toggle-btn');
     const sidebar = document.getElementById('admin-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const closeBtn = document.getElementById('sidebar-close-btn');
+
     if (toggleBtn && sidebar) {
-      toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+      toggleBtn.addEventListener('click', () => {
+        const isOpen = sidebar.classList.toggle('open');
+        backdrop?.classList.toggle('active', isOpen);
+      });
+    }
+
+    if (backdrop && sidebar) {
+      backdrop.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('active');
+      });
+    }
+
+    if (closeBtn && sidebar) {
+      closeBtn.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        backdrop?.classList.remove('active');
+      });
     }
 
     ['product-modal-overlay', 'category-modal-overlay', 'theme-modal-overlay', 'campaign-modal-overlay', 'discount-modal-overlay', 'delete-modal-overlay'].forEach(overlayId => {
