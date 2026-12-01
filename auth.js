@@ -80,17 +80,35 @@
     return { ok: true, formatted: clean };
   }
 
+  function formatNameInput(name) {
+    const sec = global.MAJU_SECURITY;
+    if (sec && typeof sec.formatPersonName === 'function') {
+      return sec.formatPersonName(name);
+    }
+    return String(name || '').trim().replace(/\s+/g, ' ');
+  }
+
   function validateRegistrationFields({ name, email, phone, password }) {
-    const cleanName = String(name || '').trim();
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const sec = global.MAJU_SECURITY;
+    const rawName = String(name || '').trim();
+    const cleanName = formatNameInput(rawName);
     const cleanPass = String(password || '');
 
     if (!cleanName || cleanName.length < 2) {
       return { ok: false, message: 'Informe seu nome completo.' };
     }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+
+    let cleanEmail = String(email || '').trim().toLowerCase();
+    if (sec && typeof sec.validateEmailAddress === 'function') {
+      const emailCheck = sec.validateEmailAddress(cleanEmail);
+      if (!emailCheck.ok) {
+        return { ok: false, message: emailCheck.message };
+      }
+      cleanEmail = emailCheck.email;
+    } else if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return { ok: false, message: 'Informe um e-mail válido.' };
     }
+
     const phoneCheck = validatePhoneInput(phone, false);
     if (!phoneCheck.ok) {
       return phoneCheck;
@@ -543,7 +561,7 @@
       return { ok: false, message: 'Seu carrinho não possui itens válidos para confirmar o pedido.' };
     }
 
-    const cleanName = String(payload.customerName || '').trim();
+    const cleanName = formatNameInput(payload.customerName);
     if (cleanName.length < 2) {
       return { ok: false, message: 'Informe seu nome completo para confirmar o pedido.' };
     }
@@ -664,7 +682,7 @@
       return { ok: false, message: 'Seu carrinho não possui itens válidos para confirmar o pedido.' };
     }
 
-    const cleanName = String(payload.customerName || '').trim();
+    const cleanName = formatNameInput(payload.customerName);
     if (cleanName.length < 2) {
       return { ok: false, message: 'Informe seu nome completo para confirmar o pedido.' };
     }

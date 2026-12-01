@@ -215,6 +215,55 @@
     };
   }
 
+  const PT_LOWER_PARTICLES = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+
+  function formatPersonName(name) {
+    const clean = sanitizeText(name, 120).replace(/\s+/g, ' ');
+    if (!clean) return '';
+    return clean
+      .toLocaleLowerCase('pt-BR')
+      .split(' ')
+      .map((word, idx) => {
+        if (!word) return '';
+        if (idx > 0 && PT_LOWER_PARTICLES.has(word)) {
+          return word;
+        }
+        return word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1);
+      })
+      .join(' ');
+  }
+
+  function validateEmailAddress(email) {
+    const clean = sanitizeText(email, 160).toLowerCase();
+    if (!clean) {
+      return { ok: false, email: '', message: 'Informe seu e-mail.' };
+    }
+    if (clean.includes('..') || clean.startsWith('.') || clean.endsWith('.')) {
+      return { ok: false, email: clean, message: 'E-mail inválido. Verifique a pontuação digitada.' };
+    }
+    const parts = clean.split('@');
+    if (parts.length !== 2) {
+      return { ok: false, email: clean, message: 'Informe um e-mail válido (ex: nome@dominio.com).' };
+    }
+    const [localPart, domain] = parts;
+    if (!localPart || localPart.length > 64 || localPart.startsWith('.') || localPart.endsWith('.')) {
+      return { ok: false, email: clean, message: 'E-mail inválido antes do "@".' };
+    }
+    if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(localPart)) {
+      return { ok: false, email: clean, message: 'O e-mail contém caracteres inválidos.' };
+    }
+    if (!domain || domain.length > 253 || !domain.includes('.')) {
+      return { ok: false, email: clean, message: 'Domínio de e-mail inválido (ex: gmail.com, hotmail.com).' };
+    }
+    const labels = domain.split('.');
+    const tld = labels[labels.length - 1];
+    if (labels.some(l => !l || l.length > 63 || !/^[a-z0-9-]+$/i.test(l) || l.startsWith('-') || l.endsWith('-')) ||
+        !/^[a-z]{2,24}$/i.test(tld)) {
+      return { ok: false, email: clean, message: 'Domínio de e-mail inválido. Confira o endereço digitado.' };
+    }
+    return { ok: true, email: clean };
+  }
+
   global.MAJU_CONFIG = COMPANY_CONFIG;
   global.MAJU_SECURITY = Object.freeze({
     escapeHtml,
@@ -225,6 +274,8 @@
     validateImageFile,
     mountTurnstile,
     formatWhatsAppInput,
-    validateWhatsAppNumber
+    validateWhatsAppNumber,
+    formatPersonName,
+    validateEmailAddress
   });
 })(window);

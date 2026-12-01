@@ -832,7 +832,8 @@
 
   // --- BRIEFING DE ENCOMENDA PERSONALIZADA ---
   async function handleCustomOrderSubmit() {
-    const name = SEC.sanitizeText(document.getElementById('custom-name')?.value, 80);
+    const rawName = SEC.sanitizeText(document.getElementById('custom-name')?.value, 80);
+    const name = typeof SEC.formatPersonName === 'function' ? SEC.formatPersonName(rawName) : rawName;
     const theme = SEC.sanitizeText(document.getElementById('custom-theme')?.value, 160);
     const size = SEC.sanitizeText(document.getElementById('custom-size')?.value, 60);
     const deadline = SEC.sanitizeText(document.getElementById('custom-deadline')?.value, 80);
@@ -944,6 +945,22 @@
     }
   }
 
+  function setInlineFieldFeedback(inputEl, feedbackEl, status, message = '') {
+    if (inputEl) {
+      inputEl.classList.toggle('is-invalid', status === 'error');
+    }
+    if (!feedbackEl) return;
+    feedbackEl.textContent = message;
+    feedbackEl.classList.remove('is-error', 'is-valid', 'is-hidden');
+    if (status === 'error') {
+      feedbackEl.classList.add('is-error');
+    } else if (status === 'valid') {
+      feedbackEl.classList.add('is-valid');
+    } else {
+      feedbackEl.classList.add('is-hidden');
+    }
+  }
+
   function clearAuthModalInputs() {
     showAuthError('');
     if (dom.loginForm) dom.loginForm.reset();
@@ -954,14 +971,16 @@
       if (inp) inp.type = 'password';
     });
 
-    const regPhone = document.getElementById('reg-phone');
-    const regPhoneFeedback = document.getElementById('reg-phone-feedback');
-    if (regPhone) regPhone.classList.remove('is-invalid');
-    if (regPhoneFeedback) {
-      regPhoneFeedback.textContent = '';
-      regPhoneFeedback.classList.add('is-hidden');
-      regPhoneFeedback.classList.remove('is-error', 'is-valid');
-    }
+    setInlineFieldFeedback(
+      document.getElementById('reg-email'),
+      document.getElementById('reg-email-feedback'),
+      'clear'
+    );
+    setInlineFieldFeedback(
+      document.getElementById('reg-phone'),
+      document.getElementById('reg-phone-feedback'),
+      'clear'
+    );
 
     updatePasswordStrengthUI('');
     state.loginTurnstile?.reset();
@@ -1079,17 +1098,39 @@
 
   async function handleRegisterSubmit() {
     if (!AUTH_API) return;
-    const name = SEC.sanitizeText(document.getElementById('reg-name')?.value, 120);
-    const email = SEC.sanitizeText(document.getElementById('reg-email')?.value, 160);
+    const rawName = SEC.sanitizeText(document.getElementById('reg-name')?.value, 120);
+    const name = typeof SEC.formatPersonName === 'function' ? SEC.formatPersonName(rawName) : rawName;
+    const rawEmail = SEC.sanitizeText(document.getElementById('reg-email')?.value, 160);
     const phone = SEC.sanitizeText(document.getElementById('reg-phone')?.value, 30);
     const password = document.getElementById('reg-password')?.value || '';
     const captchaToken = state.registerTurnstile?.enabled ? state.registerTurnstile.getToken() : undefined;
+
+    let email = rawEmail.toLowerCase();
+    if (typeof SEC.validateEmailAddress === 'function') {
+      const emailCheck = SEC.validateEmailAddress(rawEmail);
+      if (!emailCheck.ok) {
+        showAuthError(emailCheck.message);
+        setInlineFieldFeedback(
+          document.getElementById('reg-email'),
+          document.getElementById('reg-email-feedback'),
+          'error',
+          emailCheck.message
+        );
+        return;
+      }
+      email = emailCheck.email;
+    }
 
     if (phone && typeof SEC.validateWhatsAppNumber === 'function') {
       const phoneCheck = SEC.validateWhatsAppNumber(phone, false);
       if (!phoneCheck.ok) {
         showAuthError(phoneCheck.message);
-        document.getElementById('reg-phone')?.classList.add('is-invalid');
+        setInlineFieldFeedback(
+          document.getElementById('reg-phone'),
+          document.getElementById('reg-phone-feedback'),
+          'error',
+          phoneCheck.message
+        );
         return;
       }
     }
@@ -1163,8 +1204,19 @@
 
   async function handleNewsletter(form) {
     const emailInput = form.querySelector('input[type="email"]');
-    const email = emailInput ? emailInput.value.trim() : '';
-    if (!email) return;
+    const rawEmail = emailInput ? emailInput.value.trim() : '';
+    if (!rawEmail) return;
+
+    let email = rawEmail.toLowerCase();
+    if (typeof SEC.validateEmailAddress === 'function') {
+      const emailCheck = SEC.validateEmailAddress(rawEmail);
+      if (!emailCheck.ok) {
+        showToast(emailCheck.message, 'error');
+        emailInput?.focus();
+        return;
+      }
+      email = emailCheck.email;
+    }
 
     if (SUPABASE_API && SUPABASE_API.isEnabled()) {
       const sbRes = await SUPABASE_API.subscribeNewsletter(email);
@@ -1404,38 +1456,60 @@
       });
     });
 
+    const regEmailEl = document.getElementById('reg-email');
+    const regEmailFeedbackEl = document.getElementById('reg-email-feedback');
+    if (regEmailEl) {
+      const validateRegEmail = (showValidMsg) => {
+        const val = regEmailEl.value.trim();
+        if (!val) {
+          setInlineFieldFeedback(regEmailEl, regEmailFeedbackEl, 'clear');
+          return;
+        }
+        if (typeof SEC.validateEmailAddress === 'function') {
+          const check = SEC.validateEmailAddress(val);
+          if (!check.ok) {
+            setInlineFieldFeedback(regEmailEl, regEmailFeedbackEl, 'error', check.message);
+          } else {
+            setInlineFieldFeedback(
+              regEmailEl,
+              regEmailFeedbackEl,
+              showValidMsg ? 'valid' : 'clear',
+              showValidMsg ? 'E-mail válido' : ''
+            );
+          }
+        }
+      };
+
+      regEmailEl.addEventListener('input', () => {
+        if (regEmailEl.classList.contains('is-invalid')) {
+          validateRegEmail(true);
+        } else {
+          setInlineFieldFeedback(regEmailEl, regEmailFeedbackEl, 'clear');
+        }
+      });
+      regEmailEl.addEventListener('blur', () => validateRegEmail(false));
+    }
+
     const regPhoneEl = document.getElementById('reg-phone');
     const regPhoneFeedbackEl = document.getElementById('reg-phone-feedback');
     if (regPhoneEl) {
       const validateRegPhone = (showValidMsg) => {
         const val = regPhoneEl.value.trim();
         if (!val) {
-          regPhoneEl.classList.remove('is-invalid');
-          if (regPhoneFeedbackEl) {
-            regPhoneFeedbackEl.textContent = '';
-            regPhoneFeedbackEl.classList.add('is-hidden');
-            regPhoneFeedbackEl.classList.remove('is-error', 'is-valid');
-          }
+          setInlineFieldFeedback(regPhoneEl, regPhoneFeedbackEl, 'clear');
           return;
         }
         if (typeof SEC.validateWhatsAppNumber === 'function') {
           const check = SEC.validateWhatsAppNumber(val, false);
           if (!check.ok) {
-            regPhoneEl.classList.add('is-invalid');
-            if (regPhoneFeedbackEl) {
-              regPhoneFeedbackEl.textContent = check.message;
-              regPhoneFeedbackEl.classList.remove('is-hidden', 'is-valid');
-              regPhoneFeedbackEl.classList.add('is-error');
-            }
+            setInlineFieldFeedback(regPhoneEl, regPhoneFeedbackEl, 'error', check.message);
           } else {
-            regPhoneEl.classList.remove('is-invalid');
-            if (regPhoneFeedbackEl && showValidMsg) {
-              regPhoneFeedbackEl.textContent = 'WhatsApp no formato válido';
-              regPhoneFeedbackEl.classList.remove('is-hidden', 'is-error');
-              regPhoneFeedbackEl.classList.add('is-valid');
-            } else if (regPhoneFeedbackEl) {
-              regPhoneFeedbackEl.classList.add('is-hidden');
-            }
+            setInlineFieldFeedback(
+              regPhoneEl,
+              regPhoneFeedbackEl,
+              showValidMsg ? 'valid' : 'clear',
+              showValidMsg ? 'WhatsApp no formato válido' : ''
+            );
           }
         }
       };
@@ -1447,8 +1521,7 @@
         if (regPhoneEl.value.replace(/\D/g, '').length >= 11) {
           validateRegPhone(true);
         } else {
-          regPhoneEl.classList.remove('is-invalid');
-          if (regPhoneFeedbackEl) regPhoneFeedbackEl.classList.add('is-hidden');
+          setInlineFieldFeedback(regPhoneEl, regPhoneFeedbackEl, 'clear');
         }
       });
       regPhoneEl.addEventListener('blur', () => validateRegPhone(false));

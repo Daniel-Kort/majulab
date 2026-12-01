@@ -194,12 +194,32 @@
     };
   }
 
+  function formatName(name) {
+    const sec = global.MAJU_SECURITY;
+    if (sec && typeof sec.formatPersonName === 'function') {
+      return sec.formatPersonName(name);
+    }
+    return String(name || '').trim().replace(/\s+/g, ' ');
+  }
+
+  function checkEmail(email) {
+    const sec = global.MAJU_SECURITY;
+    if (sec && typeof sec.validateEmailAddress === 'function') {
+      return sec.validateEmailAddress(email);
+    }
+    const clean = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      return { ok: false, email: clean, message: 'Informe um e-mail válido.' };
+    }
+    return { ok: true, email: clean };
+  }
+
   function mapOrderFromDb(row) {
     return {
       id: row.id,
       draftId: row.draft_id,
       userId: row.user_id || 'guest',
-      customerName: row.customer_name,
+      customerName: formatName(row.customer_name) || row.customer_name,
       customerPhone: row.customer_phone,
       customerEmail: row.customer_email || '',
       paymentMethod: row.payment_method,
@@ -224,7 +244,7 @@
       id: o.id,
       draft_id: o.draftId,
       user_id: isUuid(o.userId) ? o.userId : null,
-      customer_name: o.customerName,
+      customer_name: formatName(o.customerName) || o.customerName,
       customer_phone: o.customerPhone,
       customer_email: o.customerEmail || '',
       payment_method: o.paymentMethod,
@@ -259,10 +279,11 @@
     if (data) profile = data;
 
     const role = profile?.role === 'admin' ? 'admin' : 'customer';
+    const rawProfileName = (profile?.name || meta.name || '').trim();
     return {
       token: 'sb_auth',
       userId: user.id,
-      name: (profile?.name || meta.name || user.email || 'Cliente').trim(),
+      name: rawProfileName ? formatName(rawProfileName) : (user.email || 'Cliente'),
       email: (profile?.email || user.email || '').trim(),
       phone: (profile?.phone || meta.phone || '').trim(),
       role,
@@ -288,10 +309,11 @@
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
 
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanEmail.includes('@')) {
-      return { ok: false, message: 'Informe o e-mail completo cadastrado no Supabase.' };
+    const emailCheck = checkEmail(email);
+    if (!emailCheck.ok) {
+      return { ok: false, message: emailCheck.message };
     }
+    const cleanEmail = emailCheck.email;
 
     const payload = {
       email: cleanEmail,
@@ -315,9 +337,13 @@
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
 
+    const emailCheck = checkEmail(email);
+    if (!emailCheck.ok) {
+      return { ok: false, message: emailCheck.message };
+    }
     const options = {
       data: {
-        name: String(name || '').trim().slice(0, 120),
+        name: formatName(name).slice(0, 120),
         phone: String(phone || '').trim().slice(0, 30)
       }
     };
@@ -326,7 +352,7 @@
     }
 
     const { data, error } = await client.auth.signUp({
-      email: String(email || '').trim().toLowerCase().slice(0, 160),
+      email: emailCheck.email.slice(0, 160),
       password: String(password || ''),
       options
     });
@@ -589,10 +615,11 @@
   async function subscribeNewsletter(email) {
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
-    const clean = String(email || '').trim().toLowerCase().slice(0, 160);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-      return { ok: false, message: 'Informe um e-mail válido.' };
+    const emailCheck = checkEmail(email);
+    if (!emailCheck.ok) {
+      return { ok: false, message: emailCheck.message };
     }
+    const clean = emailCheck.email.slice(0, 160);
     const { error } = await client.from('newsletter_subscribers').insert({ email: clean });
     if (error) {
       if (error.code === '23505') {
@@ -613,7 +640,7 @@
       return { ok: false, message: 'Informe o tema ou ideia desejada.' };
     }
     const { error } = await client.from('custom_order_requests').insert({
-      customer_name: clean(briefing.customerName, 80),
+      customer_name: clean(formatName(briefing.customerName), 80),
       theme,
       size: clean(briefing.size, 60),
       deadline: clean(briefing.deadline, 80),
