@@ -881,7 +881,7 @@
 
     if (dom.adminTopbarSlot) {
       dom.adminTopbarSlot.innerHTML = isAdminUser
-        ? `<a href="admin.html" class="admin-topbar-link" title="Ir para o Painel Administrativo">Painel Admin</a>`
+        ? `<a href="/admin" class="admin-topbar-link" title="Ir para o Painel Administrativo">Painel Admin</a>`
         : '';
     }
 
@@ -1028,7 +1028,7 @@
 
     if (dom.accountActionsStack) {
       dom.accountActionsStack.innerHTML = `
-        ${isAdminUser ? `<a href="admin.html" class="btn-account-admin">Acessar Painel Administrativo</a>` : ''}
+        ${isAdminUser ? `<a href="/admin" class="btn-account-admin">Acessar Painel Administrativo</a>` : ''}
         <button type="button" class="btn-account-primary" data-action="close-account">
           ${isAdminUser ? 'Continuar Navegando na Loja' : 'Continuar Comprando'}
         </button>

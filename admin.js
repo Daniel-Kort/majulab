@@ -77,7 +77,7 @@
       if (formEl) formEl.style.display = 'none';
       if (forbiddenEl) forbiddenEl.style.display = 'block';
       setTimeout(() => {
-        window.location.replace('index.html');
+        window.location.replace('/');
       }, 2200);
     } else {
       if (titleEl) titleEl.textContent = 'Área Administrativa Restrita';
@@ -146,7 +146,7 @@
           errorEl.textContent = 'Esta conta pertence ao perfil Cliente / Comprador. Redirecionando para a loja...';
         }
         setTimeout(() => {
-          window.location.replace('index.html');
+          window.location.replace('/');
         }, 1200);
         return;
       }
@@ -172,7 +172,7 @@
     clearGateForm();
     const fn = AUTH_API?.logoutAsync || AUTH_API?.logout;
     if (fn) await fn();
-    window.location.href = 'index.html';
+    window.location.href = '/';
   }
 
   // --- TROCA DE ABAS / MÓDULOS ---
