@@ -738,26 +738,33 @@
 
   async function handleCategorySubmit() {
     if (!assertAdminAccess() || !MODULES_API) return;
-    const payload = {
-      id: document.getElementById('cat-form-id').value || null,
-      name: document.getElementById('cat-form-name').value,
-      color: document.getElementById('cat-form-color').value,
-      description: document.getElementById('cat-form-desc').value
-    };
-    const res = MODULES_API.saveCategoryRemote
-      ? await MODULES_API.saveCategoryRemote(payload)
-      : MODULES_API.saveCategory(payload);
+    const submitBtn = document.querySelector('#category-form button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
 
-    if (!res.ok) {
-      showToast(res.message, 'error');
-      return;
+    try {
+      const payload = {
+        id: document.getElementById('cat-form-id').value || null,
+        name: document.getElementById('cat-form-name').value,
+        color: document.getElementById('cat-form-color').value,
+        description: document.getElementById('cat-form-desc').value
+      };
+      const res = MODULES_API.saveCategoryRemote
+        ? await MODULES_API.saveCategoryRemote(payload)
+        : MODULES_API.saveCategory(payload);
+
+      if (!res || !res.ok) {
+        showToast(res?.message || 'Não foi possível salvar a categoria.', 'error');
+        return;
+      }
+
+      populateCategorySelects(categoryOpenedFromProduct ? res.category.slug : undefined);
+      renderCategoriesTable();
+      updateKPIs();
+      closeCategoryModal();
+      showToast(`Categoria "${res.category.name}" salva com sucesso!`, 'success');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    populateCategorySelects(categoryOpenedFromProduct ? res.category.slug : undefined);
-    renderCategoriesTable();
-    updateKPIs();
-    closeCategoryModal();
-    showToast(`Categoria "${res.category.name}" salva com sucesso!`, 'success');
   }
 
   async function removeCategory(id) {
@@ -963,7 +970,12 @@
         document.getElementById('cmp-form-subtitle').value = cmp.subtitle || '';
         document.getElementById('cmp-form-badge').value = cmp.badgeText || 'CAMPANHA';
         document.getElementById('cmp-form-color').value = cmp.bannerColor || '#0B5364';
-        document.getElementById('cmp-form-category').value = cmp.categorySlug || 'all';
+        const cmpCatSel = document.getElementById('cmp-form-category');
+        if (cmpCatSel) {
+          const targetSlug = cmp.categorySlug || 'all';
+          const hasOpt = Array.from(cmpCatSel.options).some(opt => opt.value === targetSlug);
+          cmpCatSel.value = hasOpt ? targetSlug : 'all';
+        }
         document.getElementById('cmp-form-status').value = cmp.status || 'ativa';
         document.getElementById('cmp-form-start').value = cmp.startDate || '';
         document.getElementById('cmp-form-end').value = cmp.endDate || '';
@@ -981,30 +993,37 @@
 
   async function handleCampaignSubmit() {
     if (!assertAdminAccess() || !MODULES_API) return;
-    const payload = {
-      id: document.getElementById('cmp-form-id').value || null,
-      title: document.getElementById('cmp-form-title').value,
-      subtitle: document.getElementById('cmp-form-subtitle').value,
-      badgeText: document.getElementById('cmp-form-badge').value,
-      bannerColor: document.getElementById('cmp-form-color').value,
-      categorySlug: document.getElementById('cmp-form-category').value,
-      status: document.getElementById('cmp-form-status').value,
-      startDate: document.getElementById('cmp-form-start').value,
-      endDate: document.getElementById('cmp-form-end').value
-    };
-    const res = MODULES_API.saveCampaignRemote
-      ? await MODULES_API.saveCampaignRemote(payload)
-      : MODULES_API.saveCampaign(payload);
+    const submitBtn = document.querySelector('#campaign-form button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
 
-    if (!res.ok) {
-      showToast(res.message, 'error');
-      return;
+    try {
+      const payload = {
+        id: document.getElementById('cmp-form-id').value || null,
+        title: document.getElementById('cmp-form-title').value,
+        subtitle: document.getElementById('cmp-form-subtitle').value,
+        badgeText: document.getElementById('cmp-form-badge').value,
+        bannerColor: document.getElementById('cmp-form-color').value,
+        categorySlug: document.getElementById('cmp-form-category').value,
+        status: document.getElementById('cmp-form-status').value,
+        startDate: document.getElementById('cmp-form-start').value,
+        endDate: document.getElementById('cmp-form-end').value
+      };
+      const res = MODULES_API.saveCampaignRemote
+        ? await MODULES_API.saveCampaignRemote(payload)
+        : MODULES_API.saveCampaign(payload);
+
+      if (!res || !res.ok) {
+        showToast(res?.message || 'Não foi possível salvar a campanha.', 'error');
+        return;
+      }
+
+      renderCampaignsTable();
+      updateKPIs();
+      closeCampaignModal();
+      showToast(`Campanha "${res.campaign.title}" salva com sucesso!`, 'success');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    renderCampaignsTable();
-    updateKPIs();
-    closeCampaignModal();
-    showToast(`Campanha "${res.campaign.title}" salva com sucesso!`, 'success');
   }
 
   async function removeCampaign(id) {
