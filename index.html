@@ -822,36 +822,66 @@
         <div id="auth-error-msg" class="auth-alert auth-alert-error is-hidden"></div>
 
         <!-- Formulário de Login -->
-        <form id="login-form" class="auth-form">
+        <form id="login-form" class="auth-form" autocomplete="off">
           <div class="auth-field">
-            <label for="login-identifier">E-mail ou usuário</label>
-            <input type="text" id="login-identifier" placeholder="seu@email.com" required autocomplete="username">
+            <label for="login-identifier">E-mail</label>
+            <input type="email" id="login-identifier" placeholder="seu@email.com" required autocomplete="off">
           </div>
           <div class="auth-field">
             <label for="login-password">Senha</label>
-            <input type="password" id="login-password" placeholder="Digite sua senha" required autocomplete="current-password">
+            <div class="password-input-wrap">
+              <input type="password" id="login-password" placeholder="Digite sua senha" required autocomplete="new-password">
+              <button type="button" class="password-toggle-btn" data-toggle-password="login-password" aria-label="Mostrar ou ocultar senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
+          <label class="remember-me-row" for="login-remember">
+            <input type="checkbox" id="login-remember">
+            <span class="remember-me-text">Permanecer conectado</span>
+            <small class="remember-me-hint">Sai após 2h se desmarcado</small>
+          </label>
           <div id="login-turnstile-container" class="turnstile-slot" style="display: none;"></div>
           <button type="submit" class="auth-submit-btn">Entrar na Conta</button>
         </form>
 
         <!-- Formulário de Cadastro (Sempre Cliente / Comprador) -->
-        <form id="register-form" class="auth-form is-hidden">
+        <form id="register-form" class="auth-form is-hidden" autocomplete="off">
           <div class="auth-field">
             <label for="reg-name">Nome completo</label>
-            <input type="text" id="reg-name" placeholder="Seu nome" required>
+            <input type="text" id="reg-name" placeholder="Seu nome" required autocomplete="off">
           </div>
           <div class="auth-field">
             <label for="reg-email">E-mail</label>
-            <input type="email" id="reg-email" placeholder="seu@email.com" required>
+            <input type="email" id="reg-email" placeholder="seu@email.com" required autocomplete="off">
           </div>
           <div class="auth-field">
             <label for="reg-phone">WhatsApp (opcional)</label>
-            <input type="text" id="reg-phone" placeholder="(22) 99999-9999">
+            <input type="tel" id="reg-phone" inputmode="numeric" maxlength="15" placeholder="(22) 99999-9999" autocomplete="off">
+            <span class="field-inline-hint is-hidden" id="reg-phone-feedback"></span>
           </div>
           <div class="auth-field">
-            <label for="reg-password">Crie uma senha (mín. 6 caracteres)</label>
-            <input type="password" id="reg-password" minlength="6" placeholder="••••••••" required>
+            <label for="reg-password">Crie uma senha</label>
+            <div class="password-input-wrap">
+              <input type="password" id="reg-password" minlength="6" placeholder="Digite sua senha" required autocomplete="new-password">
+              <button type="button" class="password-toggle-btn" data-toggle-password="reg-password" aria-label="Mostrar ou ocultar senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="password-meter-box" id="reg-password-meter">
+              <div class="password-bars" aria-hidden="true">
+                <span class="pw-bar" data-bar="1"></span>
+                <span class="pw-bar" data-bar="2"></span>
+                <span class="pw-bar" data-bar="3"></span>
+              </div>
+              <div class="password-meter-meta">
+                <span class="password-req-badge" id="reg-password-req">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Pelo menos 6 caracteres</span>
+                </span>
+                <span class="password-strength-label" id="reg-password-strength"></span>
+              </div>
+            </div>
           </div>
           <div id="register-turnstile-container" class="turnstile-slot" style="display: none;"></div>
           <button type="submit" class="auth-submit-btn">Criar Conta de Cliente</button>

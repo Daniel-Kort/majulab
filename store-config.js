@@ -156,6 +156,65 @@
     };
   }
 
+  const VALID_BR_DDDS = new Set([
+    '11','12','13','14','15','16','17','18','19',
+    '21','22','24','27','28',
+    '31','32','33','34','35','37','38',
+    '41','42','43','44','45','46','47','48','49',
+    '51','53','54','55',
+    '61','62','63','64','65','66','67','68','69',
+    '71','73','74','75','77','79',
+    '81','82','83','84','85','86','87','88','89',
+    '91','92','93','94','95','96','97','98','99'
+  ]);
+
+  function normalizeBrazilDigits(phone) {
+    let digits = String(phone || '').replace(/\D/g, '');
+    if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) {
+      digits = digits.slice(2);
+    }
+    return digits;
+  }
+
+  function formatWhatsAppInput(phone) {
+    const digits = normalizeBrazilDigits(phone).slice(0, 11);
+    if (!digits) return '';
+    if (digits.length <= 2) return `(${digits}`;
+    if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  }
+
+  function validateWhatsAppNumber(phone, required = false) {
+    const raw = String(phone || '').trim();
+    if (!raw) {
+      return required
+        ? { ok: false, message: 'Informe um número de WhatsApp válido com DDD.' }
+        : { ok: true, formatted: '' };
+    }
+    const digits = normalizeBrazilDigits(raw);
+    if (digits.length !== 11) {
+      return { ok: false, message: 'Número de WhatsApp inválido. Informe DDD + 9 + 8 dígitos (ex: (22) 99999-9999).' };
+    }
+    const ddd = digits.slice(0, 2);
+    if (!VALID_BR_DDDS.has(ddd)) {
+      return { ok: false, message: `O DDD (${ddd}) não existe no Brasil.` };
+    }
+    if (digits[2] !== '9') {
+      return { ok: false, message: 'Celular/WhatsApp inválido: após o DDD o número deve começar com 9.' };
+    }
+    const subscriber = digits.slice(2);
+    const tail8 = digits.slice(3);
+    if (/^(.)\1+$/.test(digits) || /^(.)\1+$/.test(subscriber) || /^(.)\1+$/.test(tail8) ||
+        tail8 === '12345678' || tail8 === '87654321' || tail8 === '01234567') {
+      return { ok: false, message: 'Informe um número de WhatsApp real (sequências repetidas não são aceitas).' };
+    }
+    return {
+      ok: true,
+      digits,
+      formatted: `(${ddd}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+    };
+  }
+
   global.MAJU_CONFIG = COMPANY_CONFIG;
   global.MAJU_SECURITY = Object.freeze({
     escapeHtml,
@@ -164,6 +223,8 @@
     sanitizeId,
     sanitizeImageUrl,
     validateImageFile,
-    mountTurnstile
+    mountTurnstile,
+    formatWhatsAppInput,
+    validateWhatsAppNumber
   });
 })(window);

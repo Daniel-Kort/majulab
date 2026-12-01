@@ -1643,6 +1643,37 @@ input, select, textarea {
   box-shadow: 0 0 0 3px rgba(18, 110, 130, 0.14);
 }
 
+.remember-me-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  padding: 2px 0;
+  user-select: none;
+}
+
+.remember-me-row input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px;
+  margin-top: 0 !important;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.remember-me-text {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.remember-me-hint {
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
 .auth-gate-btn {
   margin-top: 6px;
   width: 100%;

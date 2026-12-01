@@ -29,15 +29,20 @@
 
       <div class="auth-gate-error" id="auth-gate-error" style="display: none;"></div>
 
-      <form class="auth-gate-form" id="admin-gate-form" onsubmit="event.preventDefault(); window.adminApp.handleGateLogin();">
+      <form class="auth-gate-form" id="admin-gate-form" autocomplete="off" onsubmit="event.preventDefault(); window.adminApp.handleGateLogin();">
         <div>
-          <label for="gate-identifier">E-mail ou usuário administrador</label>
-          <input type="text" id="gate-identifier" placeholder="admin@majulab3d.com.br" required autocomplete="username">
+          <label for="gate-identifier">E-mail administrador</label>
+          <input type="email" id="gate-identifier" placeholder="admin@majulab3d.com.br" required autocomplete="off">
         </div>
         <div>
           <label for="gate-password">Senha</label>
-          <input type="password" id="gate-password" placeholder="Digite sua senha" required autocomplete="current-password">
+          <input type="password" id="gate-password" placeholder="Digite sua senha" required autocomplete="new-password">
         </div>
+        <label class="remember-me-row" for="gate-remember">
+          <input type="checkbox" id="gate-remember">
+          <span class="remember-me-text">Permanecer conectado</span>
+          <small class="remember-me-hint">Sai após 2h se desmarcado</small>
+        </label>
         <div id="admin-turnstile-container" class="turnstile-slot" style="display: none;"></div>
         <button type="submit" class="auth-gate-btn">Entrar no Painel Admin</button>
       </form>

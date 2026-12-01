@@ -911,8 +911,65 @@
     }
   }
 
-  function switchAuthTab(tab) {
+  function updatePasswordStrengthUI(password) {
+    const meter = document.getElementById('reg-password-meter');
+    const reqBadge = document.getElementById('reg-password-req');
+    const strengthLabel = document.getElementById('reg-password-strength');
+    if (!meter || !reqBadge || !strengthLabel) return;
+
+    const val = String(password || '');
+    const metMin = val.length >= 6;
+    reqBadge.classList.toggle('is-met', metMin);
+
+    if (!val) {
+      meter.removeAttribute('data-level');
+      strengthLabel.textContent = '';
+      return;
+    }
+
+    let score = 0;
+    if (metMin) score++;
+    if (val.length >= 8 && /[A-Za-z]/.test(val) && /\d/.test(val)) score++;
+    if (val.length >= 10 && /[^A-Za-z0-9]/.test(val)) score++;
+
+    if (!metMin || score <= 1) {
+      meter.setAttribute('data-level', metMin ? 'medium' : 'weak');
+      strengthLabel.textContent = metMin ? 'Boa' : 'Curta';
+    } else if (score === 2) {
+      meter.setAttribute('data-level', 'medium');
+      strengthLabel.textContent = 'Boa';
+    } else {
+      meter.setAttribute('data-level', 'strong');
+      strengthLabel.textContent = 'Forte';
+    }
+  }
+
+  function clearAuthModalInputs() {
     showAuthError('');
+    if (dom.loginForm) dom.loginForm.reset();
+    if (dom.registerForm) dom.registerForm.reset();
+
+    ['login-password', 'reg-password'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.type = 'password';
+    });
+
+    const regPhone = document.getElementById('reg-phone');
+    const regPhoneFeedback = document.getElementById('reg-phone-feedback');
+    if (regPhone) regPhone.classList.remove('is-invalid');
+    if (regPhoneFeedback) {
+      regPhoneFeedback.textContent = '';
+      regPhoneFeedback.classList.add('is-hidden');
+      regPhoneFeedback.classList.remove('is-error', 'is-valid');
+    }
+
+    updatePasswordStrengthUI('');
+    state.loginTurnstile?.reset();
+    state.registerTurnstile?.reset();
+  }
+
+  function switchAuthTab(tab) {
+    clearAuthModalInputs();
     if (tab === 'register') {
       if (dom.loginForm) dom.loginForm.classList.add('is-hidden');
       if (dom.registerForm) dom.registerForm.classList.remove('is-hidden');
@@ -974,13 +1031,14 @@
   }
 
   function openAccountModal() {
-    showAuthError('');
+    clearAuthModalInputs();
     ensureStoreTurnstile();
     renderAccountModalView();
     openDialog(dom.accountModalOverlay, dom.closeAccountModalBtn);
   }
 
   function closeAccountModal() {
+    clearAuthModalInputs();
     closeDialog(dom.accountModalOverlay);
   }
 
@@ -988,6 +1046,7 @@
     if (!AUTH_API) return;
     const identifier = SEC.sanitizeText(document.getElementById('login-identifier')?.value, 160);
     const password = document.getElementById('login-password')?.value || '';
+    const rememberMe = Boolean(document.getElementById('login-remember')?.checked);
     const captchaToken = state.loginTurnstile?.enabled ? state.loginTurnstile.getToken() : undefined;
 
     if (state.loginTurnstile?.enabled && !captchaToken) {
@@ -996,7 +1055,7 @@
     }
 
     const fn = AUTH_API.loginAsync || AUTH_API.login;
-    const res = await fn(identifier, password, captchaToken);
+    const res = await fn(identifier, password, captchaToken, rememberMe);
 
     if (!res.ok) {
       state.loginTurnstile?.reset();
@@ -1004,7 +1063,7 @@
       return;
     }
 
-    showAuthError('');
+    clearAuthModalInputs();
     syncAuthUI();
 
     if (res.session.role === 'admin') {
@@ -1026,6 +1085,15 @@
     const password = document.getElementById('reg-password')?.value || '';
     const captchaToken = state.registerTurnstile?.enabled ? state.registerTurnstile.getToken() : undefined;
 
+    if (phone && typeof SEC.validateWhatsAppNumber === 'function') {
+      const phoneCheck = SEC.validateWhatsAppNumber(phone, false);
+      if (!phoneCheck.ok) {
+        showAuthError(phoneCheck.message);
+        document.getElementById('reg-phone')?.classList.add('is-invalid');
+        return;
+      }
+    }
+
     if (state.registerTurnstile?.enabled && !captchaToken) {
       showAuthError('Complete a verificação de segurança antes de criar sua conta.');
       return;
@@ -1039,7 +1107,7 @@
       return;
     }
 
-    showAuthError('');
+    clearAuthModalInputs();
     if (res.needsEmailConfirmation) {
       showToast(res.message, 'success');
       switchAuthTab('login');
@@ -1320,6 +1388,86 @@
       }
     });
 
+    const regPasswordEl = document.getElementById('reg-password');
+    if (regPasswordEl) {
+      regPasswordEl.addEventListener('input', (e) => {
+        updatePasswordStrengthUI(e.target.value);
+      });
+    }
+
+    document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-password');
+        const inp = targetId ? document.getElementById(targetId) : null;
+        if (!inp) return;
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    const regPhoneEl = document.getElementById('reg-phone');
+    const regPhoneFeedbackEl = document.getElementById('reg-phone-feedback');
+    if (regPhoneEl) {
+      const validateRegPhone = (showValidMsg) => {
+        const val = regPhoneEl.value.trim();
+        if (!val) {
+          regPhoneEl.classList.remove('is-invalid');
+          if (regPhoneFeedbackEl) {
+            regPhoneFeedbackEl.textContent = '';
+            regPhoneFeedbackEl.classList.add('is-hidden');
+            regPhoneFeedbackEl.classList.remove('is-error', 'is-valid');
+          }
+          return;
+        }
+        if (typeof SEC.validateWhatsAppNumber === 'function') {
+          const check = SEC.validateWhatsAppNumber(val, false);
+          if (!check.ok) {
+            regPhoneEl.classList.add('is-invalid');
+            if (regPhoneFeedbackEl) {
+              regPhoneFeedbackEl.textContent = check.message;
+              regPhoneFeedbackEl.classList.remove('is-hidden', 'is-valid');
+              regPhoneFeedbackEl.classList.add('is-error');
+            }
+          } else {
+            regPhoneEl.classList.remove('is-invalid');
+            if (regPhoneFeedbackEl && showValidMsg) {
+              regPhoneFeedbackEl.textContent = 'WhatsApp no formato válido';
+              regPhoneFeedbackEl.classList.remove('is-hidden', 'is-error');
+              regPhoneFeedbackEl.classList.add('is-valid');
+            } else if (regPhoneFeedbackEl) {
+              regPhoneFeedbackEl.classList.add('is-hidden');
+            }
+          }
+        }
+      };
+
+      regPhoneEl.addEventListener('input', () => {
+        if (typeof SEC.formatWhatsAppInput === 'function') {
+          regPhoneEl.value = SEC.formatWhatsAppInput(regPhoneEl.value);
+        }
+        if (regPhoneEl.value.replace(/\D/g, '').length >= 11) {
+          validateRegPhone(true);
+        } else {
+          regPhoneEl.classList.remove('is-invalid');
+          if (regPhoneFeedbackEl) regPhoneFeedbackEl.classList.add('is-hidden');
+        }
+      });
+      regPhoneEl.addEventListener('blur', () => validateRegPhone(false));
+    }
+
+    const checkoutPhoneEl = document.getElementById('checkout-customer-phone');
+    if (checkoutPhoneEl) {
+      checkoutPhoneEl.addEventListener('input', () => {
+        if (typeof SEC.formatWhatsAppInput === 'function') {
+          checkoutPhoneEl.value = SEC.formatWhatsAppInput(checkoutPhoneEl.value);
+        }
+      });
+    }
+
+    window.addEventListener('pagehide', clearAuthModalInputs);
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) clearAuthModalInputs();
+    });
+
     initDelegatedEvents();
     initCarousel();
     initMobileMenu();
@@ -1329,7 +1477,12 @@
     syncAuthUI();
 
     if (AUTH_API && typeof AUTH_API.initSession === 'function') {
-      AUTH_API.initSession(() => syncAuthUI()).then(() => syncAuthUI());
+      AUTH_API.initSession((_session, meta) => {
+        syncAuthUI();
+        if (meta && meta.expired) {
+          showToast('Sua sessão expirou por segurança. Faça login novamente.', 'info');
+        }
+      }).then(() => syncAuthUI());
     }
 
     if (SUPABASE_API && SUPABASE_API.isEnabled()) {

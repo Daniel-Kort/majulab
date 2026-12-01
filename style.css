@@ -2244,6 +2244,174 @@ ul { list-style: none; }
   background: #FFFFFF;
 }
 
+.auth-field input.is-invalid {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px rgba(184, 50, 50, 0.1);
+}
+
+.field-inline-hint {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.field-inline-hint.is-error {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.field-inline-hint.is-valid {
+  color: #157A47;
+  font-weight: 600;
+}
+
+/* Input de Senha + Indicador Gráfico de Requisitos */
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  transition: var(--transition-fast);
+}
+
+.password-toggle-btn:hover {
+  color: var(--color-primary);
+  background: rgba(10, 82, 101, 0.08);
+}
+
+.password-toggle-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.password-meter-box {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.password-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.pw-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: #DCE6EB;
+  transition: background-color 0.22s ease;
+}
+
+.password-meter-box[data-level="weak"] .pw-bar[data-bar="1"] {
+  background: #D9534F;
+}
+
+.password-meter-box[data-level="medium"] .pw-bar[data-bar="1"],
+.password-meter-box[data-level="medium"] .pw-bar[data-bar="2"] {
+  background: #E8962A;
+}
+
+.password-meter-box[data-level="strong"] .pw-bar {
+  background: #157A47;
+}
+
+.password-meter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.password-req-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition: color 0.2s ease;
+}
+
+.password-req-badge svg {
+  width: 13px;
+  height: 13px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #E3ECF0;
+  color: #7D959E;
+  transition: all 0.2s ease;
+}
+
+.password-req-badge.is-met {
+  color: #157A47;
+}
+
+.password-req-badge.is-met svg {
+  background: #157A47;
+  color: #FFFFFF;
+}
+
+.password-strength-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.password-meter-box[data-level="weak"] .password-strength-label { color: #C0392B; }
+.password-meter-box[data-level="medium"] .password-strength-label { color: #B86B11; }
+.password-meter-box[data-level="strong"] .password-strength-label { color: #157A47; }
+
+/* Checkbox Permanecer Conectado */
+.remember-me-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  padding: 4px 2px;
+  user-select: none;
+}
+
+.remember-me-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.remember-me-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-title);
+}
+
+.remember-me-hint {
+  margin-left: auto;
+  font-size: 0.71rem;
+  color: var(--color-text-muted);
+}
+
 .auth-submit-btn {
   margin-top: 4px;
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));

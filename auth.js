@@ -8,12 +8,15 @@
   'use strict';
 
   const SESSION_KEY = 'maju_auth_session';
+  const SESSION_POLICY_KEY = 'maju_session_policy';
   const USERS_KEY = 'maju_auth_customers';
   const LOGIN_RL_KEY = 'maju_login_rl';
   const DRAFT_ORDER_KEY = 'maju_order_draft';
   const CONFIRMED_ORDERS_KEY = 'maju_confirmed_orders';
   const VALID_ORDER_STATUSES = ['confirmado', 'em_producao', 'enviado', 'concluido', 'cancelado'];
-  const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 horas
+  const TEMP_SESSION_TTL_MS = 1000 * 60 * 60 * 2;      // 2 horas (sem "Permanecer conectado")
+  const REMEMBER_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 dias (com "Permanecer conectado")
+  const SESSION_TTL_MS = TEMP_SESSION_TTL_MS;
   const MAX_LOGIN_ATTEMPTS = 5;
   const RL_WINDOW_MS = 15 * 60 * 1000;
   const RL_LOCK_MS = 2 * 60 * 1000;
@@ -21,6 +24,90 @@
 
   let supabaseSessionCache = null;
   let authListenerBound = false;
+  let sessionExpiryWatcherStarted = false;
+
+  function saveSessionPolicy(rememberMe) {
+    const remember = Boolean(rememberMe);
+    const ttl = remember ? REMEMBER_SESSION_TTL_MS : TEMP_SESSION_TTL_MS;
+    try {
+      global.localStorage.setItem(SESSION_POLICY_KEY, JSON.stringify({
+        remember,
+        expiresAt: Date.now() + ttl
+      }));
+    } catch (e) {
+      // ignora
+    }
+  }
+
+  function readSessionPolicy() {
+    try {
+      const raw = global.localStorage.getItem(SESSION_POLICY_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.expiresAt ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearSessionPolicy() {
+    try {
+      global.localStorage.removeItem(SESSION_POLICY_KEY);
+    } catch (e) {
+      // ignora
+    }
+  }
+
+  function isSessionPolicyExpired() {
+    const policy = readSessionPolicy();
+    if (!policy) return false;
+    return Date.now() > Number(policy.expiresAt);
+  }
+
+  function validatePhoneInput(phone, required = false) {
+    const sec = global.MAJU_SECURITY;
+    if (sec && typeof sec.validateWhatsAppNumber === 'function') {
+      return sec.validateWhatsAppNumber(phone, required);
+    }
+    const clean = String(phone || '').trim();
+    if (!clean) {
+      return required ? { ok: false, message: 'Informe um número de WhatsApp válido com DDD.' } : { ok: true, formatted: '' };
+    }
+    const digits = clean.replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 13) {
+      return { ok: false, message: 'Informe um número de WhatsApp válido com DDD.' };
+    }
+    return { ok: true, formatted: clean };
+  }
+
+  function validateRegistrationFields({ name, email, phone, password }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPass = String(password || '');
+
+    if (!cleanName || cleanName.length < 2) {
+      return { ok: false, message: 'Informe seu nome completo.' };
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, message: 'Informe um e-mail válido.' };
+    }
+    const phoneCheck = validatePhoneInput(phone, false);
+    if (!phoneCheck.ok) {
+      return phoneCheck;
+    }
+    if (cleanPass.length < 6) {
+      return { ok: false, message: 'A senha deve ter pelo menos 6 caracteres.' };
+    }
+    return {
+      ok: true,
+      data: {
+        name: cleanName,
+        email: cleanEmail,
+        phone: phoneCheck.formatted || '',
+        password: cleanPass
+      }
+    };
+  }
 
   function getSupabaseApi() {
     return global.MAJU_SUPABASE && global.MAJU_SUPABASE.isEnabled() ? global.MAJU_SUPABASE : null;
@@ -130,8 +217,9 @@
     return customers.find(acc => acc.email.toLowerCase() === clean) || null;
   }
 
-  function createSession(user) {
+  function createSession(user, rememberMe = false) {
     const now = Date.now();
+    const ttl = rememberMe ? REMEMBER_SESSION_TTL_MS : SESSION_TTL_MS;
     const token = 'tk_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 10);
     const payload = {
       token,
@@ -141,10 +229,11 @@
       phone: user.phone || '',
       role: user.role === 'admin' ? 'admin' : 'customer',
       loginAt: now,
-      expiresAt: now + SESSION_TTL_MS
+      expiresAt: now + ttl
     };
     payload.sig = signSession(payload);
     global.localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+    saveSessionPolicy(rememberMe);
     return payload;
   }
 
@@ -181,6 +270,7 @@
 
   function clearSession() {
     supabaseSessionCache = null;
+    clearSessionPolicy();
     global.localStorage.removeItem(SESSION_KEY);
   }
 
@@ -189,6 +279,16 @@
     if (!sb) return getSession();
 
     supabaseSessionCache = await sb.restoreSession();
+    if (supabaseSessionCache && isSessionPolicyExpired()) {
+      await logoutAsync();
+      if (typeof onChange === 'function') onChange(null, { expired: true });
+      return null;
+    }
+
+    if (supabaseSessionCache && !readSessionPolicy()) {
+      saveSessionPolicy(false);
+    }
+
     if (!authListenerBound) {
       authListenerBound = true;
       sb.onAuthStateChange((_event, session) => {
@@ -196,6 +296,25 @@
         if (typeof onChange === 'function') onChange(session);
       });
     }
+
+    if (!sessionExpiryWatcherStarted) {
+      sessionExpiryWatcherStarted = true;
+      const verifyExpiry = async () => {
+        if (supabaseSessionCache && isSessionPolicyExpired()) {
+          await logoutAsync();
+          if (typeof onChange === 'function') onChange(null, { expired: true });
+        }
+      };
+      global.setInterval(verifyExpiry, 30000);
+      if (global.document) {
+        global.document.addEventListener('visibilitychange', () => {
+          if (global.document.visibilityState === 'visible') {
+            verifyExpiry();
+          }
+        });
+      }
+    }
+
     return supabaseSessionCache;
   }
 
@@ -213,7 +332,7 @@
     return Boolean(session && session.role === 'customer');
   }
 
-  function login(identifier, password) {
+  function login(identifier, password, rememberMe = false) {
     if (isSupabaseMode()) {
       return { ok: false, message: 'Autenticação offline desabilitada em produção.' };
     }
@@ -238,7 +357,7 @@
     }
 
     resetLoginRateLimit();
-    const session = createSession(account);
+    const session = createSession(account, rememberMe);
     return {
       ok: true,
       session,
@@ -246,21 +365,11 @@
     };
   }
 
-  function registerCustomer({ name, email, phone, password }) {
-    const cleanName = String(name || '').trim();
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    const cleanPhone = String(phone || '').trim();
-    const cleanPass = String(password || '');
+  function registerCustomer(payload) {
+    const check = validateRegistrationFields(payload || {});
+    if (!check.ok) return check;
 
-    if (!cleanName || cleanName.length < 2) {
-      return { ok: false, message: 'Informe seu nome completo.' };
-    }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return { ok: false, message: 'Informe um e-mail válido.' };
-    }
-    if (cleanPass.length < 6) {
-      return { ok: false, message: 'A senha deve ter pelo menos 6 caracteres.' };
-    }
+    const { name: cleanName, email: cleanEmail, phone: cleanPhone, password: cleanPass } = check.data;
     if (findAccountByIdentifier(cleanEmail)) {
       return { ok: false, message: 'Já existe uma conta cadastrada com este e-mail.' };
     }
@@ -279,7 +388,7 @@
     customers.push(newCustomer);
     saveRegisteredCustomers(customers);
 
-    const session = createSession(newCustomer);
+    const session = createSession(newCustomer, false);
     return { ok: true, session };
   }
 
@@ -287,14 +396,14 @@
     clearSession();
   }
 
-  async function loginAsync(identifier, password, captchaToken) {
+  async function loginAsync(identifier, password, captchaToken, rememberMe = false) {
     const rl = checkLoginRateLimit();
     if (!rl.allowed) {
       return { ok: false, message: rl.message };
     }
 
     const sb = getSupabaseApi();
-    if (!sb) return login(identifier, password);
+    if (!sb) return login(identifier, password, rememberMe);
 
     const res = await sb.signIn(identifier, password, captchaToken);
     if (!res.ok) {
@@ -306,6 +415,7 @@
     }
 
     resetLoginRateLimit();
+    saveSessionPolicy(rememberMe);
     supabaseSessionCache = res.session;
     return {
       ok: true,
@@ -314,27 +424,23 @@
     };
   }
 
-  async function registerCustomerAsync({ name, email, phone, password, captchaToken }) {
+  async function registerCustomerAsync(payload) {
     const sb = getSupabaseApi();
-    if (!sb) return registerCustomer({ name, email, phone, password });
+    if (!sb) return registerCustomer(payload);
 
-    const cleanName = String(name || '').trim();
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    const cleanPhone = String(phone || '').trim();
-    const cleanPass = String(password || '');
+    const check = validateRegistrationFields(payload || {});
+    if (!check.ok) return check;
 
-    if (!cleanName || cleanName.length < 2) {
-      return { ok: false, message: 'Informe seu nome completo.' };
-    }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return { ok: false, message: 'Informe um e-mail válido.' };
-    }
-    if (cleanPass.length < 6) {
-      return { ok: false, message: 'A senha deve ter pelo menos 6 caracteres.' };
-    }
-
-    const res = await sb.signUp({ name: cleanName, email: cleanEmail, phone: cleanPhone, password: cleanPass, captchaToken });
+    const { name: cleanName, email: cleanEmail, phone: cleanPhone, password: cleanPass } = check.data;
+    const res = await sb.signUp({
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      password: cleanPass,
+      captchaToken: payload?.captchaToken
+    });
     if (res.ok && res.session) {
+      saveSessionPolicy(false);
       supabaseSessionCache = res.session;
     }
     return res;
@@ -442,11 +548,11 @@
       return { ok: false, message: 'Informe seu nome completo para confirmar o pedido.' };
     }
 
-    const cleanPhone = String(payload.customerPhone || '').trim();
-    const phoneDigits = cleanPhone.replace(/\D/g, '');
-    if (phoneDigits.length < 10 || phoneDigits.length > 13) {
-      return { ok: false, message: 'Informe um número de WhatsApp válido com DDD.' };
+    const phoneCheck = validatePhoneInput(payload.customerPhone, true);
+    if (!phoneCheck.ok) {
+      return phoneCheck;
     }
+    const cleanPhone = phoneCheck.formatted;
 
     const paymentMethod = payload.paymentMethod === 'cartao' ? 'cartao' : 'pix';
     const totalNum = Number(payload.total || 0);
@@ -563,11 +669,11 @@
       return { ok: false, message: 'Informe seu nome completo para confirmar o pedido.' };
     }
 
-    const cleanPhone = String(payload.customerPhone || '').trim();
-    const phoneDigits = cleanPhone.replace(/\D/g, '');
-    if (phoneDigits.length < 10 || phoneDigits.length > 13) {
-      return { ok: false, message: 'Informe um número de WhatsApp válido com DDD.' };
+    const phoneCheck = validatePhoneInput(payload.customerPhone, true);
+    if (!phoneCheck.ok) {
+      return phoneCheck;
     }
+    const cleanPhone = phoneCheck.formatted;
 
     const paymentMethod = payload.paymentMethod === 'cartao' ? 'cartao' : 'pix';
     const totalNum = Number(payload.total || 0);

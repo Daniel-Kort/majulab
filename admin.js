@@ -93,10 +93,21 @@
     adminTurnstile = SEC.mountTurnstile(document.getElementById('admin-turnstile-container'));
   }
 
+  function clearGateForm() {
+    document.getElementById('admin-gate-form')?.reset();
+    const errEl = document.getElementById('auth-gate-error');
+    if (errEl) {
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+    }
+    adminTurnstile?.reset();
+  }
+
   async function handleGateLogin() {
     if (!AUTH_API) return;
     const idVal = SEC.sanitizeText(document.getElementById('gate-identifier')?.value, 160);
     const passVal = document.getElementById('gate-password')?.value || '';
+    const rememberMe = Boolean(document.getElementById('gate-remember')?.checked);
     const errorEl = document.getElementById('auth-gate-error');
     const submitBtn = document.querySelector('#admin-gate-form button[type="submit"]');
     const captchaToken = adminTurnstile?.enabled ? adminTurnstile.getToken() : undefined;
@@ -118,7 +129,7 @@
 
     try {
       const fn = AUTH_API.loginAsync || AUTH_API.login;
-      const res = await fn.call(AUTH_API, idVal, passVal, captchaToken);
+      const res = await fn.call(AUTH_API, idVal, passVal, captchaToken, rememberMe);
       if (!res.ok) {
         adminTurnstile?.reset();
         if (errorEl) {
@@ -129,6 +140,7 @@
       }
 
       if (res.session.role !== 'admin') {
+        clearGateForm();
         if (errorEl) {
           errorEl.style.display = 'block';
           errorEl.textContent = 'Esta conta pertence ao perfil Cliente / Comprador. Redirecionando para a loja...';
@@ -139,7 +151,7 @@
         return;
       }
 
-      if (errorEl) errorEl.style.display = 'none';
+      clearGateForm();
       assertAdminAccess();
       loadAllData();
       initEvents();
@@ -157,6 +169,7 @@
   }
 
   async function handleLogout() {
+    clearGateForm();
     const fn = AUTH_API?.logoutAsync || AUTH_API?.logout;
     if (fn) await fn();
     window.location.href = 'index.html';
@@ -1297,8 +1310,22 @@
   }
 
   async function bootAdminPanel() {
+    window.addEventListener('pagehide', clearGateForm);
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && !AUTH_API?.isAdmin?.()) clearGateForm();
+    });
+
     if (AUTH_API && typeof AUTH_API.initSession === 'function') {
-      await AUTH_API.initSession();
+      await AUTH_API.initSession((_session, meta) => {
+        if (meta && meta.expired) {
+          assertAdminAccess();
+          const errEl = document.getElementById('auth-gate-error');
+          if (errEl) {
+            errEl.style.display = 'block';
+            errEl.textContent = 'Sua sessão expirou por segurança. Faça login novamente.';
+          }
+        }
+      });
     }
     initAdminTurnstile();
     if (!assertAdminAccess()) return;
