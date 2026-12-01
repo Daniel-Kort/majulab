@@ -736,14 +736,17 @@
     document.getElementById('category-modal-overlay')?.classList.remove('active');
   }
 
-  function handleCategorySubmit() {
+  async function handleCategorySubmit() {
     if (!assertAdminAccess() || !MODULES_API) return;
-    const res = MODULES_API.saveCategory({
+    const payload = {
       id: document.getElementById('cat-form-id').value || null,
       name: document.getElementById('cat-form-name').value,
       color: document.getElementById('cat-form-color').value,
       description: document.getElementById('cat-form-desc').value
-    });
+    };
+    const res = MODULES_API.saveCategoryRemote
+      ? await MODULES_API.saveCategoryRemote(payload)
+      : MODULES_API.saveCategory(payload);
 
     if (!res.ok) {
       showToast(res.message, 'error');
@@ -757,10 +760,12 @@
     showToast(`Categoria "${res.category.name}" salva com sucesso!`, 'success');
   }
 
-  function removeCategory(id) {
+  async function removeCategory(id) {
     if (!assertAdminAccess() || !MODULES_API) return;
     if (!confirm('Deseja excluir esta categoria?')) return;
-    const res = MODULES_API.deleteCategory(id);
+    const res = MODULES_API.deleteCategoryRemote
+      ? await MODULES_API.deleteCategoryRemote(id)
+      : MODULES_API.deleteCategory(id);
     if (!res.ok) {
       showToast(res.message, 'error');
       return;
@@ -974,9 +979,9 @@
     document.getElementById('campaign-modal-overlay')?.classList.remove('active');
   }
 
-  function handleCampaignSubmit() {
+  async function handleCampaignSubmit() {
     if (!assertAdminAccess() || !MODULES_API) return;
-    const res = MODULES_API.saveCampaign({
+    const payload = {
       id: document.getElementById('cmp-form-id').value || null,
       title: document.getElementById('cmp-form-title').value,
       subtitle: document.getElementById('cmp-form-subtitle').value,
@@ -986,7 +991,10 @@
       status: document.getElementById('cmp-form-status').value,
       startDate: document.getElementById('cmp-form-start').value,
       endDate: document.getElementById('cmp-form-end').value
-    });
+    };
+    const res = MODULES_API.saveCampaignRemote
+      ? await MODULES_API.saveCampaignRemote(payload)
+      : MODULES_API.saveCampaign(payload);
 
     if (!res.ok) {
       showToast(res.message, 'error');
@@ -999,10 +1007,16 @@
     showToast(`Campanha "${res.campaign.title}" salva com sucesso!`, 'success');
   }
 
-  function removeCampaign(id) {
+  async function removeCampaign(id) {
     if (!assertAdminAccess() || !MODULES_API) return;
     if (!confirm('Deseja excluir esta campanha?')) return;
-    MODULES_API.deleteCampaign(id);
+    const res = MODULES_API.deleteCampaignRemote
+      ? await MODULES_API.deleteCampaignRemote(id)
+      : MODULES_API.deleteCampaign(id);
+    if (res && !res.ok) {
+      showToast(res.message, 'error');
+      return;
+    }
     renderCampaignsTable();
     updateKPIs();
     showToast('Campanha removida.', 'info');
@@ -1088,7 +1102,11 @@
         document.getElementById('dsc-form-type').value = d.type;
         document.getElementById('dsc-form-mode').value = d.mode;
         document.getElementById('dsc-form-code').value = d.code || '';
-        document.getElementById('dsc-form-category').value = d.categorySlug || 'geral';
+        const catSelect = document.getElementById('dsc-form-category');
+        if (catSelect) {
+          const hasCat = Array.from(catSelect.options).some(opt => opt.value === d.categorySlug);
+          catSelect.value = hasCat ? d.categorySlug : (catSelect.options[0]?.value || '');
+        }
         document.getElementById('dsc-form-value').value = d.value;
         document.getElementById('dsc-form-min').value = d.minOrder || 0;
         document.getElementById('dsc-form-status').value = d.status || 'ativo';
@@ -1105,35 +1123,51 @@
     document.getElementById('discount-modal-overlay')?.classList.remove('active');
   }
 
-  function handleDiscountSubmit() {
+  async function handleDiscountSubmit() {
     if (!assertAdminAccess() || !MODULES_API) return;
-    const res = MODULES_API.saveDiscount({
-      id: document.getElementById('dsc-form-id').value || null,
-      name: document.getElementById('dsc-form-name').value,
-      type: document.getElementById('dsc-form-type').value,
-      mode: document.getElementById('dsc-form-mode').value,
-      code: document.getElementById('dsc-form-code').value,
-      categorySlug: document.getElementById('dsc-form-category').value,
-      value: document.getElementById('dsc-form-value').value,
-      minOrder: document.getElementById('dsc-form-min').value,
-      status: document.getElementById('dsc-form-status').value
-    });
+    const submitBtn = document.querySelector('#discount-form button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
 
-    if (!res.ok) {
-      showToast(res.message, 'error');
-      return;
+    try {
+      const payload = {
+        id: document.getElementById('dsc-form-id').value || null,
+        name: document.getElementById('dsc-form-name').value,
+        type: document.getElementById('dsc-form-type').value,
+        mode: document.getElementById('dsc-form-mode').value,
+        code: document.getElementById('dsc-form-code').value,
+        categorySlug: document.getElementById('dsc-form-category').value,
+        value: document.getElementById('dsc-form-value').value,
+        minOrder: document.getElementById('dsc-form-min').value,
+        status: document.getElementById('dsc-form-status').value
+      };
+      const res = MODULES_API.saveDiscountRemote
+        ? await MODULES_API.saveDiscountRemote(payload)
+        : MODULES_API.saveDiscount(payload);
+
+      if (!res || !res.ok) {
+        showToast(res?.message || 'Não foi possível salvar o desconto.', 'error');
+        return;
+      }
+
+      renderDiscountsTable();
+      updateKPIs();
+      closeDiscountModal();
+      showToast(`Desconto "${res.discount.name}" salvo com sucesso!`, 'success');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    renderDiscountsTable();
-    updateKPIs();
-    closeDiscountModal();
-    showToast(`Desconto "${res.discount.name}" salvo com sucesso!`, 'success');
   }
 
-  function removeDiscount(id) {
+  async function removeDiscount(id) {
     if (!assertAdminAccess() || !MODULES_API) return;
     if (!confirm('Deseja excluir esta regra de desconto?')) return;
-    MODULES_API.deleteDiscount(id);
+    const res = MODULES_API.deleteDiscountRemote
+      ? await MODULES_API.deleteDiscountRemote(id)
+      : MODULES_API.deleteDiscount(id);
+    if (res && !res.ok) {
+      showToast(res.message || 'Erro ao remover desconto.', 'error');
+      return;
+    }
     renderDiscountsTable();
     updateKPIs();
     showToast('Desconto removido.', 'info');
@@ -1304,6 +1338,8 @@
       if (MODULES_API && Object.values(MODULES_API.KEYS).includes(e.key)) {
         populateCategorySelects();
         renderCategoriesTable();
+        renderCampaignsTable();
+        renderDiscountsTable();
         updateKPIs();
       }
     });

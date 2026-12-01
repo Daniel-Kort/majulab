@@ -388,9 +388,17 @@
     return getDiscounts().filter(d => d.status === 'ativo');
   }
 
+  function parseDecimal(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    const normalized = String(val ?? '').trim().replace(',', '.');
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
   function saveDiscount({ id, name, type, code, mode, value, minOrder, categorySlug, status }) {
     const cleanName = String(name || '').trim();
-    const numValue = Number(value) || 0;
+    const numValue = Math.round(parseDecimal(value) * 100) / 100;
+    const numMinOrder = Math.max(0, Math.round(parseDecimal(minOrder) * 100) / 100);
     const cleanCode = String(code || '').trim().toUpperCase();
 
     if (!cleanName) return { ok: false, message: 'Informe o nome do desconto.' };
@@ -414,7 +422,7 @@
       code: type === 'cupom' ? cleanCode : '',
       mode: mode || 'percentual', // 'percentual' | 'valor_fixo'
       value: numValue,
-      minOrder: Math.max(0, Number(minOrder) || 0),
+      minOrder: numMinOrder,
       categorySlug: type === 'categoria' ? (categorySlug || 'all') : 'all',
       status: status || 'ativo',
       updatedAt: Date.now()
@@ -526,15 +534,23 @@
     };
   }
 
-  async function saveCategoryRemote(payload) {
-    const res = saveCategory(payload);
+  async function runRemoteSave(key, localSaveFn, remoteUpsertFn, resultKey, payload) {
+    const previousSnapshot = readList(key, []);
+    const res = localSaveFn(payload);
     if (!res.ok) return res;
     const sb = getSupabaseApi();
     if (!sb) return res;
-    const remoteRes = await sb.upsertCategory(res.category);
-    if (!remoteRes.ok) return remoteRes;
+    const remoteRes = await remoteUpsertFn(sb, res[resultKey]);
+    if (!remoteRes || !remoteRes.ok) {
+      writeList(key, previousSnapshot);
+      return remoteRes || { ok: false, message: 'Não foi possível salvar no Supabase.' };
+    }
     await syncFromSupabase();
-    return { ok: true, category: remoteRes.category };
+    return { ok: true, [resultKey]: remoteRes[resultKey] };
+  }
+
+  async function saveCategoryRemote(payload) {
+    return runRemoteSave(KEYS.CATEGORIES, saveCategory, (sb, cat) => sb.upsertCategory(cat), 'category', payload);
   }
 
   async function deleteCategoryRemote(id) {
@@ -575,14 +591,7 @@
   }
 
   async function saveCampaignRemote(payload) {
-    const res = saveCampaign(payload);
-    if (!res.ok) return res;
-    const sb = getSupabaseApi();
-    if (!sb) return res;
-    const remoteRes = await sb.upsertCampaign(res.campaign);
-    if (!remoteRes.ok) return remoteRes;
-    await syncFromSupabase();
-    return { ok: true, campaign: remoteRes.campaign };
+    return runRemoteSave(KEYS.CAMPAIGNS, saveCampaign, (sb, cmp) => sb.upsertCampaign(cmp), 'campaign', payload);
   }
 
   async function deleteCampaignRemote(id) {
@@ -595,14 +604,7 @@
   }
 
   async function saveDiscountRemote(payload) {
-    const res = saveDiscount(payload);
-    if (!res.ok) return res;
-    const sb = getSupabaseApi();
-    if (!sb) return res;
-    const remoteRes = await sb.upsertDiscount(res.discount);
-    if (!remoteRes.ok) return remoteRes;
-    await syncFromSupabase();
-    return { ok: true, discount: remoteRes.discount };
+    return runRemoteSave(KEYS.DISCOUNTS, saveDiscount, (sb, dsc) => sb.upsertDiscount(dsc), 'discount', payload);
   }
 
   async function deleteDiscountRemote(id) {
