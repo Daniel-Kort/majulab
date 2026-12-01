@@ -1,6 +1,6 @@
 /**
  * MAJÚ LAB 3D - PAINEL DO LOJISTA (PROTEGIDO POR RBAC)
- * Gerenciamento completo de Produtos, Categorias, Temas, Campanhas e Descontos.
+ * Gerenciamento completo de Produtos, Categorias, Campanhas e Descontos.
  */
 
 (function () {
@@ -9,13 +9,13 @@
   const CATALOG_API = window.MAJU_CATALOG_DATA;
   const MODULES_API = window.MAJU_MODULES;
   const AUTH_API = window.MAJU_AUTH;
+  const SUPABASE_API = window.MAJU_SUPABASE;
 
   let products = [];
   let deleteTargetId = null;
   let currentUploadedImage = null;
   let currentView = 'products';
   let categoryOpenedFromProduct = false;
-  let themeOpenedFromProduct = false;
   let eventsInitialized = false;
 
   function escapeHtml(text) {
@@ -162,7 +162,6 @@
       products: { title: 'Catálogo e Cadastro de Produtos', btn: 'Novo Produto 3D' },
       orders: { title: 'Gerenciamento de Pedidos Confirmados', btn: 'Atualizar Pedidos' },
       categories: { title: 'Gerenciamento de Categorias', btn: 'Nova Categoria' },
-      themes: { title: 'Gerenciamento de Temas', btn: 'Novo Tema' },
       campaigns: { title: 'Campanhas Promocionais', btn: 'Nova Campanha' },
       discounts: { title: 'Descontos e Cupons', btn: 'Novo Desconto' }
     };
@@ -176,7 +175,6 @@
 
     if (viewName === 'orders') renderOrdersTable();
     if (viewName === 'categories') renderCategoriesTable();
-    if (viewName === 'themes') renderThemesTable();
     if (viewName === 'campaigns') renderCampaignsTable();
     if (viewName === 'discounts') renderDiscountsTable();
     if (viewName === 'products') renderTable();
@@ -190,13 +188,12 @@
       return;
     }
     if (currentView === 'categories') return openCategoryModal(false);
-    if (currentView === 'themes') return openThemeModal(false);
     if (currentView === 'campaigns') return openCampaignModal();
     if (currentView === 'discounts') return openDiscountModal();
     return openCreateModal();
   }
 
-  // --- DROPDOWNS DINÂMICOS (CATEGORIAS & TEMAS) ---
+  // --- DROPDOWNS DINÂMICOS (CATEGORIAS) ---
   function populateCategorySelects(selectedValue) {
     if (!MODULES_API) return;
     const categories = MODULES_API.getCategories();
@@ -236,20 +233,6 @@
     }
   }
 
-  function populateThemeSelect(selectedValue) {
-    if (!MODULES_API) return;
-    const themes = MODULES_API.getThemes();
-    const sel = document.getElementById('form-icon-theme');
-    if (!sel) return;
-
-    const target = selectedValue || sel.value || themes[0]?.slug || 'cubo';
-    sel.innerHTML = themes.map(t =>
-      `<option value="${escapeHtml(t.slug)}">${escapeHtml(t.name)}</option>`
-    ).join('');
-    sel.value = themes.some(t => t.slug === target) ? target : (themes[0]?.slug || 'cubo');
-    updateLivePreview();
-  }
-
   // --- CARREGAMENTO & PERSISTÊNCIA DE PRODUTOS ---
   function setFormImage(imageDataOrPath) {
     currentUploadedImage = imageDataOrPath || null;
@@ -271,18 +254,47 @@
     updateLivePreview();
   }
 
-  function loadAllData() {
+  function updateSupabaseStatusBadge() {
+    const badge = document.getElementById('supabase-status-badge');
+    if (!badge) return;
+    if (SUPABASE_API && SUPABASE_API.isEnabled()) {
+      badge.textContent = 'Supabase Conectado';
+      badge.classList.add('is-online');
+    } else {
+      badge.textContent = 'Modo Local';
+      badge.classList.remove('is-online');
+    }
+  }
+
+  async function loadAllData() {
     if (!assertAdminAccess()) return;
+    updateSupabaseStatusBadge();
     products = CATALOG_API ? CATALOG_API.getCatalog() : [];
     populateCategorySelects();
-    populateThemeSelect();
     renderTable();
     renderOrdersTable();
     renderCategoriesTable();
-    renderThemesTable();
     renderCampaignsTable();
     renderDiscountsTable();
     updateKPIs();
+
+    if (SUPABASE_API && SUPABASE_API.isEnabled()) {
+      const [remoteProducts] = await Promise.all([
+        CATALOG_API?.syncFromSupabase ? CATALOG_API.syncFromSupabase(true) : Promise.resolve(null),
+        MODULES_API?.syncFromSupabase ? MODULES_API.syncFromSupabase() : Promise.resolve(null),
+        AUTH_API?.getConfirmedOrdersAsync ? AUTH_API.getConfirmedOrdersAsync() : Promise.resolve(null)
+      ]);
+      if (Array.isArray(remoteProducts)) {
+        products = remoteProducts;
+      }
+      populateCategorySelects();
+      renderTable();
+      renderOrdersTable();
+      renderCategoriesTable();
+      renderCampaignsTable();
+      renderDiscountsTable();
+      updateKPIs();
+    }
   }
 
   function saveProducts() {
@@ -438,7 +450,6 @@
     const oldPriceVal = parseFloat(document.getElementById('form-old-price')?.value) || 0;
     const priceVal = parseFloat(document.getElementById('form-price')?.value) || 0;
     const badgeVal = document.getElementById('form-badge')?.value || '3D';
-    const themeVal = document.getElementById('form-icon-theme')?.value || 'cubo';
 
     const previewBadge = document.getElementById('preview-badge');
     const previewTitle = document.getElementById('preview-title');
@@ -456,7 +467,7 @@
       if (currentUploadedImage) {
         previewIconContainer.innerHTML = `<img src="${escapeHtml(currentUploadedImage)}" class="product-real-img" alt="Foto da Peça 3D">`;
       } else {
-        previewIconContainer.innerHTML = MODULES_API ? MODULES_API.renderThemeSvg(themeVal) : '';
+        previewIconContainer.innerHTML = `<div style="font-size:0.75rem;color:#7A949E;text-align:center;padding:12px;font-weight:600;">Foto obrigatória</div>`;
       }
     }
   }
@@ -470,7 +481,6 @@
     document.getElementById('btn-save-product').textContent = 'Cadastrar Produto';
 
     populateCategorySelects();
-    populateThemeSelect();
 
     document.getElementById('form-sku').value = 'ML3D-CAT-' + String(products.length + 1).padStart(2, '0');
     document.getElementById('form-old-price').value = '';
@@ -491,7 +501,6 @@
     document.getElementById('btn-save-product').textContent = 'Salvar Alterações';
 
     populateCategorySelects(product.category || 'geral');
-    populateThemeSelect(product.theme || 'cubo');
 
     document.getElementById('form-title').value = product.title || '';
     document.getElementById('form-sku').value = product.sku || '';
@@ -512,7 +521,7 @@
     document.getElementById('product-modal-overlay')?.classList.remove('active');
   }
 
-  function handleFormSubmit() {
+  async function handleFormSubmit() {
     if (!assertAdminAccess()) return;
     const idVal = document.getElementById('form-product-id').value;
     const title = document.getElementById('form-title').value.trim();
@@ -525,7 +534,6 @@
     const filament = document.getElementById('form-filament').value.trim() || 'PLA de fonte renovável';
     const variants = document.getElementById('form-variants').value.trim();
     const dimensions = document.getElementById('form-dimensions').value.trim();
-    const theme = document.getElementById('form-icon-theme').value;
     const desc = document.getElementById('form-description').value.trim();
 
     if (!title || price <= 0) {
@@ -533,29 +541,50 @@
       return;
     }
 
+    if (!currentUploadedImage) {
+      showToast('É obrigatório carregar uma foto do produto para salvar.', 'error');
+      document.getElementById('upload-dropzone')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    let savedProduct = null;
     if (idVal) {
       const index = products.findIndex(p => Number(p.id) === Number(idVal));
       if (index !== -1) {
-        products[index] = {
+        savedProduct = {
           ...products[index],
           title, sku, category, status, oldPrice, price, badge,
-          filament, variants, dimensions, theme, desc,
-          image: currentUploadedImage || null
+          filament, variants, dimensions,
+          theme: products[index].theme || 'cubo',
+          desc,
+          image: currentUploadedImage
         };
-        showToast(`"${title}" atualizado com sucesso!`, 'success');
+        products[index] = savedProduct;
       }
     } else {
-      products.unshift({
+      savedProduct = {
         id: Date.now(),
         sku: sku || ('ML3D-' + Date.now().toString().slice(-4)),
         title, category, status, oldPrice, price, badge,
-        filament, variants, dimensions, theme, desc,
-        image: currentUploadedImage || null
-      });
-      showToast(`Nova criação "${title}" cadastrada no catálogo!`, 'success');
+        filament, variants, dimensions,
+        theme: 'cubo',
+        desc,
+        image: currentUploadedImage
+      };
+      products.unshift(savedProduct);
     }
 
     saveProducts();
+    if (savedProduct && CATALOG_API?.saveProductRemote) {
+      const remoteRes = await CATALOG_API.saveProductRemote(savedProduct);
+      if (remoteRes && !remoteRes.ok) {
+        showToast(`Salvo localmente, erro ao sincronizar com Supabase: ${remoteRes.message}`, 'error');
+        closeModal();
+        return;
+      }
+    }
+
+    showToast(idVal ? `"${title}" atualizado com sucesso!` : `Nova criação "${title}" cadastrada no catálogo!`, 'success');
     closeModal();
   }
 
@@ -575,19 +604,32 @@
     document.getElementById('delete-modal-overlay')?.classList.remove('active');
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!assertAdminAccess() || !deleteTargetId) return;
-    const product = products.find(p => Number(p.id) === Number(deleteTargetId));
-    products = products.filter(p => Number(p.id) !== Number(deleteTargetId));
+    const targetId = deleteTargetId;
+    const product = products.find(p => Number(p.id) === Number(targetId));
+    products = products.filter(p => Number(p.id) !== Number(targetId));
     saveProducts();
     closeDeleteModal();
+    if (CATALOG_API?.deleteProductRemote) {
+      const remoteRes = await CATALOG_API.deleteProductRemote(targetId);
+      if (remoteRes && !remoteRes.ok) {
+        showToast(`Removido localmente, erro ao remover no Supabase: ${remoteRes.message}`, 'error');
+        return;
+      }
+    }
     showToast(`"${product ? product.title : 'Produto'}" removido do catálogo.`, 'info');
   }
 
-  function resetDemoCatalog() {
+  async function resetDemoCatalog() {
     if (!assertAdminAccess()) return;
     if (confirm('Deseja restaurar o catálogo oficial completo da Majú Lab 3D (40 produtos)?')) {
-      products = CATALOG_API ? CATALOG_API.resetCatalog() : [];
+      if (CATALOG_API?.resetCatalogRemote) {
+        const res = await CATALOG_API.resetCatalogRemote();
+        products = Array.isArray(res?.products) ? res.products : (CATALOG_API ? CATALOG_API.getCatalog() : []);
+      } else {
+        products = CATALOG_API ? CATALOG_API.resetCatalog() : [];
+      }
       renderTable();
       updateKPIs();
       showToast('Catálogo oficial restaurado com todos os 40 produtos!', 'success');
@@ -808,110 +850,6 @@
     renderOrdersTable();
     updateKPIs();
     showToast(`Pedido ${orderId} removido.`, 'info');
-  }
-
-  // --- CRUD TEMAS ---
-  function renderThemesTable() {
-    if (!MODULES_API) return;
-    const tbody = document.getElementById('themes-table-body');
-    if (!tbody) return;
-    const themes = MODULES_API.getThemes();
-
-    const shapeNames = {
-      cube: 'Cubo Modular',
-      star: 'Estrela Geométrica',
-      rings: 'Anéis Concêntricos',
-      prism: 'Prisma Facetado'
-    };
-
-    tbody.innerHTML = themes.map(t => `
-      <tr>
-        <td class="td-media-cell" data-label="Prévia"><div class="table-product-icon">${MODULES_API.renderThemeSvg(t.slug, 36)}</div></td>
-        <td data-label="Tema"><strong>${escapeHtml(t.name)}</strong></td>
-        <td data-label="Forma">${escapeHtml(shapeNames[t.shape] || t.shape)}</td>
-        <td data-label="Cores">
-          <span class="color-dot-swatch" style="background:${escapeHtml(t.primaryColor)};"></span>
-          <span class="color-dot-swatch" style="background:${escapeHtml(t.accentColor)};"></span>
-        </td>
-        <td data-label="Descrição">${escapeHtml(t.description || '-')}</td>
-        <td class="td-actions-cell" data-label="Ações">
-          <div class="action-buttons-group">
-            <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openThemeModal(false, '${escapeHtml(t.id)}')" title="Editar Tema">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </button>
-            <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeTheme('${escapeHtml(t.id)}')" title="Excluir Tema">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </button>
-          </div>
-        </td>
-      </tr>
-    `).join('');
-  }
-
-  function openThemeModal(fromProduct = false, editId = '') {
-    if (!assertAdminAccess()) return;
-    themeOpenedFromProduct = Boolean(fromProduct);
-    document.getElementById('theme-form').reset();
-    document.getElementById('theme-form-id').value = editId || '';
-    document.getElementById('theme-form-primary').value = '#0B5364';
-    document.getElementById('theme-form-accent').value = '#F25F33';
-
-    if (editId && MODULES_API) {
-      const th = MODULES_API.getThemes().find(t => t.id === editId);
-      if (th) {
-        document.getElementById('theme-modal-title').textContent = 'Editar Tema';
-        document.getElementById('theme-form-name').value = th.name;
-        document.getElementById('theme-form-shape').value = th.shape || 'cube';
-        document.getElementById('theme-form-primary').value = th.primaryColor || '#0B5364';
-        document.getElementById('theme-form-accent').value = th.accentColor || '#F25F33';
-        document.getElementById('theme-form-desc').value = th.description || '';
-      }
-    } else {
-      document.getElementById('theme-modal-title').textContent = 'Cadastrar Novo Tema';
-    }
-
-    document.getElementById('theme-modal-overlay').classList.add('active');
-  }
-
-  function closeThemeModal() {
-    document.getElementById('theme-modal-overlay')?.classList.remove('active');
-  }
-
-  function handleThemeSubmit() {
-    if (!assertAdminAccess() || !MODULES_API) return;
-    const res = MODULES_API.saveTheme({
-      id: document.getElementById('theme-form-id').value || null,
-      name: document.getElementById('theme-form-name').value,
-      shape: document.getElementById('theme-form-shape').value,
-      primaryColor: document.getElementById('theme-form-primary').value,
-      accentColor: document.getElementById('theme-form-accent').value,
-      description: document.getElementById('theme-form-desc').value
-    });
-
-    if (!res.ok) {
-      showToast(res.message, 'error');
-      return;
-    }
-
-    populateThemeSelect(themeOpenedFromProduct ? res.theme.slug : undefined);
-    renderThemesTable();
-    updateKPIs();
-    closeThemeModal();
-    showToast(`Tema "${res.theme.name}" salvo com sucesso!`, 'success');
-  }
-
-  function removeTheme(id) {
-    if (!assertAdminAccess() || !MODULES_API) return;
-    if (!confirm('Deseja excluir este tema?')) return;
-    const res = MODULES_API.deleteTheme(id);
-    if (!res.ok) {
-      showToast(res.message, 'error');
-      return;
-    }
-    populateThemeSelect();
-    renderThemesTable();
-    updateKPIs();
-    showToast('Tema removido.', 'info');
   }
 
   // --- CRUD CAMPANHAS ---
@@ -1183,22 +1121,42 @@
     document.getElementById('btn-confirm-delete')?.addEventListener('click', confirmDelete);
     document.getElementById('btn-reset-demo')?.addEventListener('click', resetDemoCatalog);
 
+    async function processProductImageFile(file) {
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Selecione um arquivo de imagem válido (JPG, PNG ou WEBP).', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('A imagem excede 5MB. Escolha uma foto menor.', 'error');
+        return;
+      }
+
+      if (SUPABASE_API && SUPABASE_API.isEnabled()) {
+        showToast('Enviando foto para o Supabase...', 'info');
+        const publicUrl = await SUPABASE_API.uploadProductImage(file);
+        if (publicUrl) {
+          setFormImage(publicUrl);
+          showToast('Foto do produto enviada com sucesso!', 'success');
+          return;
+        }
+        showToast('Erro ao enviar foto para o Supabase Storage. Verifique seu login de admin.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setFormImage(event.target.result);
+        showToast('Foto do produto carregada com sucesso!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
     const fileInput = document.getElementById('form-image-file');
     if (fileInput) {
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
-        if (file) {
-          if (file.size > 5 * 1024 * 1024) {
-            showToast('A imagem excede 5MB. Escolha uma foto menor.', 'error');
-            return;
-          }
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            setFormImage(event.target.result);
-            showToast('Foto do produto carregada com sucesso!', 'success');
-          };
-          reader.readAsDataURL(file);
-        }
+        if (file) processProductImageFile(file);
       });
     }
 
@@ -1225,12 +1183,7 @@
         e.preventDefault();
         dropzone.classList.remove('dragover');
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            setFormImage(event.target.result);
-            showToast('Foto do produto carregada com sucesso!', 'success');
-          };
-          reader.readAsDataURL(e.dataTransfer.files[0]);
+          processProductImageFile(e.dataTransfer.files[0]);
         }
       });
     }
@@ -1246,7 +1199,7 @@
       showToast('Pedidos confirmados atualizados.', 'info');
     });
 
-    ['form-title', 'form-old-price', 'form-price', 'form-badge', 'form-icon-theme'].forEach(id => {
+    ['form-title', 'form-old-price', 'form-price', 'form-badge'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener('input', updateLivePreview);
@@ -1280,7 +1233,7 @@
       });
     }
 
-    ['product-modal-overlay', 'category-modal-overlay', 'theme-modal-overlay', 'campaign-modal-overlay', 'discount-modal-overlay', 'delete-modal-overlay'].forEach(overlayId => {
+    ['product-modal-overlay', 'category-modal-overlay', 'campaign-modal-overlay', 'discount-modal-overlay', 'delete-modal-overlay'].forEach(overlayId => {
       document.getElementById(overlayId)?.addEventListener('click', (e) => {
         if (e.target.id === overlayId) {
           e.target.classList.remove('active');
@@ -1292,7 +1245,6 @@
       if (e.key === 'Escape') {
         closeModal();
         closeCategoryModal();
-        closeThemeModal();
         closeCampaignModal();
         closeDiscountModal();
         closeDeleteModal();
@@ -1341,10 +1293,6 @@
     renderOrdersTable,
     handleOrderStatusChange,
     removeConfirmedOrder,
-    openThemeModal,
-    closeThemeModal,
-    handleThemeSubmit,
-    removeTheme,
     openCampaignModal,
     closeCampaignModal,
     handleCampaignSubmit,
