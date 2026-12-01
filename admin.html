@@ -38,6 +38,7 @@
           <label for="gate-password">Senha</label>
           <input type="password" id="gate-password" placeholder="Digite sua senha" required autocomplete="current-password">
         </div>
+        <div id="admin-turnstile-container" class="turnstile-slot" style="display: none;"></div>
         <button type="submit" class="auth-gate-btn">Entrar no Painel Admin</button>
       </form>
 
@@ -516,7 +517,7 @@
             <label>Foto da Peça 3D (Obrigatória) <span class="required">*</span></label>
             <div class="image-upload-wrapper">
               <label for="form-image-file" class="upload-dropzone" id="upload-dropzone">
-                <input type="file" id="form-image-file" accept="image/*" style="display: none;">
+                <input type="file" id="form-image-file" accept="image/jpeg,image/png,image/webp" style="display: none;">
                 <div class="dropzone-content" id="dropzone-prompt">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="upload-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                   <span class="upload-main-text">Clique para carregar a foto do produto</span>

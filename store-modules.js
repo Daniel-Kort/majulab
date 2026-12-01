@@ -287,9 +287,11 @@
 
   function renderThemeSvg(themeSlug, size = '100%') {
     const theme = getThemes().find(t => t.slug === themeSlug) || DEFAULT_THEMES[0];
-    const p = theme.primaryColor || '#0B5364';
-    const a = theme.accentColor || '#F25F33';
-    const wAttr = size === '100%' ? 'class="product-vector"' : `width="${size}" height="${size}"`;
+    const sec = global.MAJU_SECURITY;
+    const p = sec ? sec.sanitizeHexColor(theme.primaryColor, '#0B5364') : '#0B5364';
+    const a = sec ? sec.sanitizeHexColor(theme.accentColor, '#F25F33') : '#F25F33';
+    const safeSize = size === '100%' ? '100%' : Math.max(16, Math.min(400, Number(size) || 36));
+    const wAttr = safeSize === '100%' ? 'class="product-vector"' : `width="${safeSize}" height="${safeSize}"`;
 
     switch (theme.shape) {
       case 'star':

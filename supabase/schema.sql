@@ -357,10 +357,20 @@ values
   ('cmp_natal', 'natal', 'Campanha de Natal Majú Lab 3D', 'Presépios artesanais, árvores da família e cenários festivos iluminados em impressão 3D', 'natal', 'Edição Especial de Natal', '#0B5364', 'ativa', '', '', 1, 1)
 on conflict (id) do nothing;
 
--- 11. STORAGE BUCKET PARA FOTOS DE PRODUTOS (OPCIONAL)
-insert into storage.buckets (id, name, public)
-values ('product-images', 'product-images', true)
-on conflict (id) do nothing;
+-- 11. STORAGE BUCKET PARA FOTOS DE PRODUTOS (APENAS JPG, PNG, WEBP ATÉ 5MB)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'product-images',
+  'product-images',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "product_images_public_read" on storage.objects;
 create policy "product_images_public_read"

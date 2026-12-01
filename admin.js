@@ -10,6 +10,14 @@
   const MODULES_API = window.MAJU_MODULES;
   const AUTH_API = window.MAJU_AUTH;
   const SUPABASE_API = window.MAJU_SUPABASE;
+  const CONFIG = window.MAJU_CONFIG || {};
+  const SEC = window.MAJU_SECURITY || {
+    escapeHtml: (t) => String(t || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    sanitizeText: (t, n = 500) => String(t || '').trim().slice(0, n),
+    sanitizeHexColor: (c, fb = '#0B5364') => (/^#[0-9a-f]{3,8}$/i.test(String(c || '').trim()) ? String(c).trim() : fb),
+    sanitizeImageUrl: (u) => String(u || '').trim(),
+    sanitizeId: (id) => String(id || '').replace(/[^a-zA-Z0-9_-]/g, '')
+  };
 
   let products = [];
   let deleteTargetId = null;
@@ -17,14 +25,10 @@
   let currentView = 'products';
   let categoryOpenedFromProduct = false;
   let eventsInitialized = false;
+  let turnstileWidgetId = null;
 
   function escapeHtml(text) {
-    return String(text || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return SEC.escapeHtml(text);
   }
 
   function formatMoney(amount) {
@@ -84,12 +88,50 @@
     return false;
   }
 
+  function initAdminTurnstile() {
+    const siteKey = String(CONFIG.turnstileSiteKey || '').trim();
+    const slot = document.getElementById('admin-turnstile-container');
+    if (!siteKey || !slot) return;
+    slot.style.display = 'flex';
+    slot.style.justifyContent = 'center';
+
+    const renderWidget = () => {
+      if (!window.turnstile || turnstileWidgetId !== null) return;
+      turnstileWidgetId = window.turnstile.render(slot, { sitekey: siteKey, theme: 'light' });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+      return;
+    }
+    if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.defer = true;
+      s.onload = renderWidget;
+      document.head.appendChild(s);
+    }
+  }
+
   async function handleGateLogin() {
     if (!AUTH_API) return;
-    const idVal = document.getElementById('gate-identifier')?.value || '';
+    const idVal = SEC.sanitizeText(document.getElementById('gate-identifier')?.value, 160);
     const passVal = document.getElementById('gate-password')?.value || '';
     const errorEl = document.getElementById('auth-gate-error');
     const submitBtn = document.querySelector('#admin-gate-form button[type="submit"]');
+    const siteKey = String(CONFIG.turnstileSiteKey || '').trim();
+    const captchaToken = (siteKey && window.turnstile && turnstileWidgetId !== null)
+      ? window.turnstile.getResponse(turnstileWidgetId)
+      : undefined;
+
+    if (siteKey && !captchaToken) {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.textContent = 'Complete a verificação de segurança antes de entrar.';
+      }
+      return;
+    }
 
     if (errorEl) errorEl.style.display = 'none';
 
@@ -100,8 +142,11 @@
 
     try {
       const fn = AUTH_API.loginAsync || AUTH_API.login;
-      const res = await fn.call(AUTH_API, idVal, passVal);
+      const res = await fn.call(AUTH_API, idVal, passVal, captchaToken);
       if (!res.ok) {
+        if (window.turnstile && turnstileWidgetId !== null) {
+          window.turnstile.reset(turnstileWidgetId);
+        }
         if (errorEl) {
           errorEl.style.display = 'block';
           errorEl.textContent = res.message || 'E-mail ou senha inválidos.';
@@ -137,8 +182,9 @@
     }
   }
 
-  function handleLogout() {
-    if (AUTH_API) AUTH_API.logout();
+  async function handleLogout() {
+    const fn = AUTH_API?.logoutAsync || AUTH_API?.logout;
+    if (fn) await fn();
     window.location.href = 'index.html';
   }
 
@@ -235,13 +281,14 @@
 
   // --- CARREGAMENTO & PERSISTÊNCIA DE PRODUTOS ---
   function setFormImage(imageDataOrPath) {
-    currentUploadedImage = imageDataOrPath || null;
+    const safeUrl = SEC.sanitizeImageUrl(imageDataOrPath);
+    currentUploadedImage = safeUrl || null;
     const prompt = document.getElementById('dropzone-prompt');
     const previewBox = document.getElementById('form-image-preview-box');
     const previewImg = document.getElementById('form-preview-img');
 
-    if (imageDataOrPath) {
-      if (previewImg) previewImg.src = imageDataOrPath;
+    if (safeUrl) {
+      if (previewImg) previewImg.src = safeUrl;
       if (prompt) prompt.style.display = 'none';
       if (previewBox) previewBox.style.display = 'flex';
     } else {
@@ -352,8 +399,9 @@
     tbody.innerHTML = filtered.map(p => {
       const priceNum = Number(p.price || 0);
       const oldPriceNum = Number(p.oldPrice || 0);
-      const iconContent = p.image
-        ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}">`
+      const safeImg = SEC.sanitizeImageUrl(p.image);
+      const iconContent = safeImg
+        ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(p.title)}">`
         : (MODULES_API ? MODULES_API.renderThemeSvg(p.theme || 'cubo', 36) : '');
 
       const subInfo = [p.sku, p.dimensions || p.variants || p.filament].filter(Boolean).join(' • ');
@@ -464,8 +512,9 @@
     if (previewPrice) previewPrice.textContent = formatMoney(priceVal);
     if (previewInstallments) previewInstallments.textContent = `3x de ${formatMoney(priceVal / 3)} sem juros`;
     if (previewIconContainer) {
-      if (currentUploadedImage) {
-        previewIconContainer.innerHTML = `<img src="${escapeHtml(currentUploadedImage)}" class="product-real-img" alt="Foto da Peça 3D">`;
+      const safePreview = SEC.sanitizeImageUrl(currentUploadedImage);
+      if (safePreview) {
+        previewIconContainer.innerHTML = `<img src="${escapeHtml(safePreview)}" class="product-real-img" alt="Foto da Peça 3D">`;
       } else {
         previewIconContainer.innerHTML = `<div style="font-size:0.75rem;color:#7A949E;text-align:center;padding:12px;font-weight:600;">Foto obrigatória</div>`;
       }
@@ -650,19 +699,21 @@
 
     tbody.innerHTML = cats.map(c => {
       const count = products.filter(p => p.category === c.slug).length;
+      const safeId = SEC.sanitizeId(c.id);
+      const safeColor = SEC.sanitizeHexColor(c.color, '#0B5364');
       return `
         <tr>
-          <td data-label="Cor"><span class="color-dot-swatch" style="background:${escapeHtml(c.color || '#0B5364')};"></span></td>
+          <td data-label="Cor"><span class="color-dot-swatch" style="background:${safeColor};"></span></td>
           <td data-label="Categoria"><strong>${escapeHtml(c.name)}</strong></td>
           <td data-label="Slug"><code>${escapeHtml(c.slug)}</code></td>
           <td data-label="Descrição">${escapeHtml(c.description || '-')}</td>
           <td data-label="Produtos">${count} produto(s)</td>
           <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
-              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCategoryModal(false, '${escapeHtml(c.id)}')" title="Editar Categoria">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCategoryModal(false, '${safeId}')" title="Editar Categoria">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </button>
-              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeCategory('${escapeHtml(c.id)}')" title="Excluir Categoria">
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeCategory('${safeId}')" title="Excluir Categoria">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
             </div>
@@ -784,6 +835,7 @@
         `<li><strong>${Number(i.qty)}x</strong> ${escapeHtml(i.title)} <span>(${formatMoney(i.price)})</span></li>`
       ).join('');
 
+      const safeOrderId = SEC.sanitizeId(o.id);
       return `
         <tr>
           <td data-label="Pedido / Data">
@@ -805,7 +857,7 @@
             ${o.couponCode ? `<div class="table-product-sub">Cupom: ${escapeHtml(o.couponCode)}</div>` : ''}
           </td>
           <td data-label="Status">
-            <select class="order-status-select" aria-label="Status do pedido ${escapeHtml(o.id)}" onchange="window.adminApp.handleOrderStatusChange('${escapeHtml(o.id)}', this.value)">
+            <select class="order-status-select" aria-label="Status do pedido ${escapeHtml(o.id)}" onchange="window.adminApp.handleOrderStatusChange('${safeOrderId}', this.value)">
               <option value="confirmado" ${o.status === 'confirmado' ? 'selected' : ''}>Confirmado</option>
               <option value="em_producao" ${o.status === 'em_producao' ? 'selected' : ''}>Em Produção</option>
               <option value="enviado" ${o.status === 'enviado' ? 'selected' : ''}>Enviado</option>
@@ -816,7 +868,7 @@
           <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
               ${cleanDigits.length >= 10 ? `<a href="https://wa.me/${escapeHtml(waTarget)}?text=${waReplyText}" target="_blank" rel="noopener noreferrer" class="action-btn order-wa-mini-btn" title="Chamar cliente no WhatsApp">WA</a>` : ''}
-              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeConfirmedOrder('${escapeHtml(o.id)}')" title="Remover Pedido">
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeConfirmedOrder('${safeOrderId}')" title="Remover Pedido">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
             </div>
@@ -875,22 +927,25 @@
       const statusCls = c.status === 'ativa' ? 'status-pronta' : (c.status === 'agendada' ? 'status-encomenda' : 'status-esgotado');
       const statusLabel = c.status === 'ativa' ? 'Ativa' : (c.status === 'agendada' ? 'Agendada' : 'Pausada');
 
+      const safeId = SEC.sanitizeId(c.id);
+      const safeBannerColor = SEC.sanitizeHexColor(c.bannerColor, '#0B5364');
+
       return `
         <tr>
           <td data-label="Campanha">
             <div class="table-product-title">${escapeHtml(c.title)}</div>
             <div class="table-product-sub">${escapeHtml(c.subtitle || '-')}</div>
           </td>
-          <td data-label="Selo"><span class="badge-pill" style="background:${escapeHtml(c.bannerColor)};color:#FFF;">${escapeHtml(c.badgeText)}</span></td>
+          <td data-label="Selo"><span class="badge-pill" style="background:${safeBannerColor};color:#FFF;">${escapeHtml(c.badgeText)}</span></td>
           <td data-label="Categoria">${escapeHtml(catName)}</td>
           <td data-label="Período">${escapeHtml(period)}</td>
           <td data-label="Status"><span class="status-pill ${statusCls}">${statusLabel}</span></td>
           <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
-              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCampaignModal('${escapeHtml(c.id)}')" title="Editar Campanha">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCampaignModal('${safeId}')" title="Editar Campanha">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </button>
-              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeCampaign('${escapeHtml(c.id)}')" title="Excluir Campanha">
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeCampaign('${safeId}')" title="Excluir Campanha">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
             </div>
@@ -1007,6 +1062,7 @@
       const minText = d.minOrder > 0 ? formatMoney(d.minOrder) : 'Sem mínimo';
       const statusCls = d.status === 'ativo' ? 'status-pronta' : 'status-esgotado';
 
+      const safeDiscountId = SEC.sanitizeId(d.id);
       return `
         <tr>
           <td data-label="Regra"><strong>${escapeHtml(d.name)}</strong></td>
@@ -1017,10 +1073,10 @@
           <td data-label="Status"><span class="status-pill ${statusCls}">${d.status === 'ativo' ? 'Ativo' : 'Inativo'}</span></td>
           <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
-              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openDiscountModal('${escapeHtml(d.id)}')" title="Editar Desconto">
+              <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openDiscountModal('${safeDiscountId}')" title="Editar Desconto">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </button>
-              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeDiscount('${escapeHtml(d.id)}')" title="Excluir Desconto">
+              <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeDiscount('${safeDiscountId}')" title="Excluir Desconto">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
             </div>
@@ -1123,13 +1179,12 @@
 
     async function processProductImageFile(file) {
       if (!file) return;
-      if (!file.type || !file.type.startsWith('image/')) {
-        showToast('Selecione um arquivo de imagem válido (JPG, PNG ou WEBP).', 'error');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('A imagem excede 5MB. Escolha uma foto menor.', 'error');
-        return;
+      if (typeof SEC.validateImageFile === 'function') {
+        const check = await SEC.validateImageFile(file);
+        if (!check.ok) {
+          showToast(check.message, 'error');
+          return;
+        }
       }
 
       if (SUPABASE_API && SUPABASE_API.isEnabled()) {
@@ -1271,6 +1326,7 @@
     if (AUTH_API && typeof AUTH_API.initSession === 'function') {
       await AUTH_API.initSession();
     }
+    initAdminTurnstile();
     if (!assertAdminAccess()) return;
     loadAllData();
     initEvents();

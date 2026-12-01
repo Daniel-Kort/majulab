@@ -284,7 +284,7 @@
     }
   }
 
-  async function signIn(email, password) {
+  async function signIn(email, password, captchaToken) {
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
 
@@ -293,10 +293,15 @@
       return { ok: false, message: 'Informe o e-mail completo cadastrado no Supabase.' };
     }
 
-    const { data, error } = await client.auth.signInWithPassword({
+    const payload = {
       email: cleanEmail,
       password: String(password || '')
-    });
+    };
+    if (captchaToken) {
+      payload.options = { captchaToken: String(captchaToken) };
+    }
+
+    const { data, error } = await client.auth.signInWithPassword(payload);
 
     if (error || !data?.user) {
       return { ok: false, message: 'E-mail ou senha inválidos.' };
@@ -306,19 +311,24 @@
     return { ok: true, session };
   }
 
-  async function signUp({ name, email, phone, password }) {
+  async function signUp({ name, email, phone, password, captchaToken }) {
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
 
-    const { data, error } = await client.auth.signUp({
-      email: String(email || '').trim().toLowerCase(),
-      password: String(password || ''),
-      options: {
-        data: {
-          name: String(name || '').trim(),
-          phone: String(phone || '').trim()
-        }
+    const options = {
+      data: {
+        name: String(name || '').trim().slice(0, 120),
+        phone: String(phone || '').trim().slice(0, 30)
       }
+    };
+    if (captchaToken) {
+      options.captchaToken = String(captchaToken);
+    }
+
+    const { data, error } = await client.auth.signUp({
+      email: String(email || '').trim().toLowerCase().slice(0, 160),
+      password: String(password || ''),
+      options
     });
 
     if (error) {
@@ -579,7 +589,10 @@
   async function subscribeNewsletter(email) {
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
-    const clean = String(email || '').trim().toLowerCase();
+    const clean = String(email || '').trim().toLowerCase().slice(0, 160);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      return { ok: false, message: 'Informe um e-mail válido.' };
+    }
     const { error } = await client.from('newsletter_subscribers').insert({ email: clean });
     if (error) {
       if (error.code === '23505') {
@@ -593,13 +606,19 @@
   async function submitCustomOrderRequest(briefing) {
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
+    const sec = global.MAJU_SECURITY;
+    const clean = (val, maxLen) => sec ? sec.sanitizeText(val, maxLen) : String(val || '').trim().slice(0, maxLen);
+    const theme = clean(briefing.theme, 160);
+    if (theme.length < 2) {
+      return { ok: false, message: 'Informe o tema ou ideia desejada.' };
+    }
     const { error } = await client.from('custom_order_requests').insert({
-      customer_name: String(briefing.customerName || '').trim(),
-      theme: String(briefing.theme || '').trim(),
-      size: String(briefing.size || '').trim(),
-      deadline: String(briefing.deadline || '').trim(),
-      notes: String(briefing.notes || '').trim(),
-      reference_filename: String(briefing.referenceFilename || '').trim()
+      customer_name: clean(briefing.customerName, 80),
+      theme,
+      size: clean(briefing.size, 60),
+      deadline: clean(briefing.deadline, 80),
+      notes: clean(briefing.notes, 800),
+      reference_filename: clean(briefing.referenceFilename, 120)
     });
     if (error) return { ok: false, message: error.message };
     return { ok: true };
@@ -610,16 +629,22 @@
     const client = getClient();
     if (!client || !file) return null;
     try {
-      const bucket = CONFIG.supabaseStorageBucket || 'product-images';
-      const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : 'jpg';
-      const fileName = `prod_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await client.storage.from(bucket).upload(fileName, file, {
-        cacheControl: '3600',
-        upsert: false
-      });
-      if (error) return null;
-      const { data } = client.storage.from(bucket).getPublicUrl(fileName);
-      return data?.publicUrl || null;
+      const sec = global.MAJU_SECURITY;
+      if (sec && typeof sec.validateImageFile === 'function') {
+        const check = await sec.validateImageFile(file);
+        if (!check.ok) return null;
+        const bucket = CONFIG.supabaseStorageBucket || 'product-images';
+        const fileName = `prod_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${check.ext}`;
+        const { error } = await client.storage.from(bucket).upload(fileName, file, {
+          cacheControl: '3600',
+          contentType: check.mime,
+          upsert: false
+        });
+        if (error) return null;
+        const { data } = client.storage.from(bucket).getPublicUrl(fileName);
+        return data?.publicUrl || null;
+      }
+      return null;
     } catch (e) {
       return null;
     }

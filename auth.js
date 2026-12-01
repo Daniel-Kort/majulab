@@ -9,10 +9,14 @@
 
   const SESSION_KEY = 'maju_auth_session';
   const USERS_KEY = 'maju_auth_customers';
+  const LOGIN_RL_KEY = 'maju_login_rl';
   const DRAFT_ORDER_KEY = 'maju_order_draft';
   const CONFIRMED_ORDERS_KEY = 'maju_confirmed_orders';
   const VALID_ORDER_STATUSES = ['confirmado', 'em_producao', 'enviado', 'concluido', 'cancelado'];
   const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 horas
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const RL_WINDOW_MS = 15 * 60 * 1000;
+  const RL_LOCK_MS = 2 * 60 * 1000;
   const INTEGRITY_SALT = 'ML3D::70136621000182::RBAC';
 
   let supabaseSessionCache = null;
@@ -26,7 +30,66 @@
     return Boolean(getSupabaseApi());
   }
 
-  // Hash determinístico leve (funciona tanto em HTTP/HTTPS quanto em file://)
+  function readRateLimitState() {
+    try {
+      const raw = global.localStorage.getItem(LOGIN_RL_KEY);
+      if (!raw) return { attempts: 0, firstAt: 0, lockedUntil: 0 };
+      const parsed = JSON.parse(raw);
+      return {
+        attempts: Number(parsed?.attempts || 0),
+        firstAt: Number(parsed?.firstAt || 0),
+        lockedUntil: Number(parsed?.lockedUntil || 0)
+      };
+    } catch (e) {
+      return { attempts: 0, firstAt: 0, lockedUntil: 0 };
+    }
+  }
+
+  function writeRateLimitState(state) {
+    try {
+      global.localStorage.setItem(LOGIN_RL_KEY, JSON.stringify(state));
+    } catch (e) {
+      // ignora erro de armazenamento
+    }
+  }
+
+  function checkLoginRateLimit() {
+    const now = Date.now();
+    const st = readRateLimitState();
+    if (st.lockedUntil > now) {
+      const waitSec = Math.max(1, Math.ceil((st.lockedUntil - now) / 1000));
+      return {
+        allowed: false,
+        waitSec,
+        message: `Muitas tentativas inválidas. Aguarde ${waitSec}s antes de tentar novamente.`
+      };
+    }
+    if (st.firstAt && (now - st.firstAt) > RL_WINDOW_MS) {
+      resetLoginRateLimit();
+    }
+    return { allowed: true, waitSec: 0 };
+  }
+
+  function recordFailedLogin() {
+    const now = Date.now();
+    const st = readRateLimitState();
+    const withinWindow = st.firstAt && (now - st.firstAt) <= RL_WINDOW_MS;
+    const attempts = withinWindow ? st.attempts + 1 : 1;
+    const firstAt = withinWindow ? st.firstAt : now;
+    const lockedUntil = attempts >= MAX_LOGIN_ATTEMPTS ? now + RL_LOCK_MS : 0;
+    writeRateLimitState({ attempts, firstAt, lockedUntil });
+    return { attempts, lockedUntil };
+  }
+
+  function resetLoginRateLimit() {
+    try {
+      global.localStorage.removeItem(LOGIN_RL_KEY);
+    } catch (e) {
+      // ignora
+    }
+  }
+
+  // Hash determinístico leve (apenas para fallback offline sem servidor)
   function computeHash(input) {
     let h1 = 0x811c9dc5;
     let h2 = 0x9e3779b9;
@@ -45,28 +108,6 @@
     return computeHash(`${payload.token}:${payload.userId}:${payload.email}:${payload.role}:${payload.expiresAt}`);
   }
 
-  // Contas de sistema pré-configuradas (senhas armazenadas em hash, nunca em texto puro)
-  const SYSTEM_ACCOUNTS = [
-    {
-      id: 'usr_admin_maju',
-      name: 'Júlia & Manuella',
-      email: 'admin@majulab3d.com.br',
-      aliases: ['admin', 'julia@majulab3d.com.br', 'gilmarlepre@hotmail.com'],
-      passwordHash: computeHash('MajuLab@2026'),
-      role: 'admin',
-      phone: '(22) 99901-0771'
-    },
-    {
-      id: 'usr_customer_demo',
-      name: 'Maria Clara',
-      email: 'cliente@majulab3d.com.br',
-      aliases: ['cliente'],
-      passwordHash: computeHash('Cliente@123'),
-      role: 'customer',
-      phone: '(22) 99767-4063'
-    }
-  ];
-
   function getRegisteredCustomers() {
     try {
       const raw = global.localStorage.getItem(USERS_KEY);
@@ -84,12 +125,6 @@
   function findAccountByIdentifier(identifier) {
     const clean = String(identifier || '').trim().toLowerCase();
     if (!clean) return null;
-
-    const sysMatch = SYSTEM_ACCOUNTS.find(acc =>
-      acc.email.toLowerCase() === clean ||
-      (Array.isArray(acc.aliases) && acc.aliases.includes(clean))
-    );
-    if (sysMatch) return sysMatch;
 
     const customers = getRegisteredCustomers();
     return customers.find(acc => acc.email.toLowerCase() === clean) || null;
@@ -179,21 +214,30 @@
   }
 
   function login(identifier, password) {
+    if (isSupabaseMode()) {
+      return { ok: false, message: 'Autenticação offline desabilitada em produção.' };
+    }
+    const rl = checkLoginRateLimit();
+    if (!rl.allowed) {
+      return { ok: false, message: rl.message };
+    }
+
     const cleanId = String(identifier || '').trim();
     const cleanPass = String(password || '');
     if (!cleanId || !cleanPass) {
-      return { ok: false, message: 'Informe seu e-mail/usuário e senha.' };
+      return { ok: false, message: 'Informe seu e-mail e senha.' };
     }
 
     const account = findAccountByIdentifier(cleanId);
-    if (!account) {
+    if (!account || computeHash(cleanPass) !== account.passwordHash) {
+      const fail = recordFailedLogin();
+      if (fail.lockedUntil > Date.now()) {
+        return { ok: false, message: 'Muitas tentativas inválidas. Aguarde 2 minutos antes de tentar novamente.' };
+      }
       return { ok: false, message: 'E-mail ou senha inválidos.' };
     }
 
-    if (computeHash(cleanPass) !== account.passwordHash) {
-      return { ok: false, message: 'E-mail ou senha inválidos.' };
-    }
-
+    resetLoginRateLimit();
     const session = createSession(account);
     return {
       ok: true,
@@ -243,12 +287,25 @@
     clearSession();
   }
 
-  async function loginAsync(identifier, password) {
+  async function loginAsync(identifier, password, captchaToken) {
+    const rl = checkLoginRateLimit();
+    if (!rl.allowed) {
+      return { ok: false, message: rl.message };
+    }
+
     const sb = getSupabaseApi();
     if (!sb) return login(identifier, password);
 
-    const res = await sb.signIn(identifier, password);
-    if (!res.ok) return res;
+    const res = await sb.signIn(identifier, password, captchaToken);
+    if (!res.ok) {
+      const fail = recordFailedLogin();
+      if (fail.lockedUntil > Date.now()) {
+        return { ok: false, message: 'Muitas tentativas inválidas. Aguarde 2 minutos antes de tentar novamente.' };
+      }
+      return res;
+    }
+
+    resetLoginRateLimit();
     supabaseSessionCache = res.session;
     return {
       ok: true,
@@ -257,7 +314,7 @@
     };
   }
 
-  async function registerCustomerAsync({ name, email, phone, password }) {
+  async function registerCustomerAsync({ name, email, phone, password, captchaToken }) {
     const sb = getSupabaseApi();
     if (!sb) return registerCustomer({ name, email, phone, password });
 
@@ -276,7 +333,7 @@
       return { ok: false, message: 'A senha deve ter pelo menos 6 caracteres.' };
     }
 
-    const res = await sb.signUp({ name: cleanName, email: cleanEmail, phone: cleanPhone, password: cleanPass });
+    const res = await sb.signUp({ name: cleanName, email: cleanEmail, phone: cleanPhone, password: cleanPass, captchaToken });
     if (res.ok && res.session) {
       supabaseSessionCache = res.session;
     }

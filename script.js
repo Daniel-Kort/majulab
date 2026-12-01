@@ -20,6 +20,13 @@
   const MODULES_API = window.MAJU_MODULES;
   const AUTH_API = window.MAJU_AUTH;
   const SUPABASE_API = window.MAJU_SUPABASE;
+  const SEC = window.MAJU_SECURITY || {
+    escapeHtml: (t) => String(t || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    sanitizeText: (t, n = 500) => String(t || '').trim().slice(0, n),
+    sanitizeHexColor: (c, fb = '#0B5364') => (/^#[0-9a-f]{3,8}$/i.test(String(c || '').trim()) ? String(c).trim() : fb),
+    sanitizeImageUrl: (u) => String(u || '').trim(),
+    sanitizeId: (id) => String(id || '').replace(/[^a-zA-Z0-9_-]/g, '')
+  };
   const CART_STORAGE_KEY = 'maju_shopping_cart';
 
   // Dimensões intrínsecas conhecidas para evitar CLS nas imagens de produtos
@@ -126,12 +133,7 @@
   };
 
   function escapeHtml(text) {
-    return String(text || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return SEC.escapeHtml(text);
   }
 
   function formatMoney(amount) {
@@ -229,7 +231,7 @@
 
     dom.activeCampaignsSection.classList.remove('is-hidden');
     dom.activeCampaignsContainer.innerHTML = campaigns.map(c => `
-      <div class="campaign-banner-card" style="background: linear-gradient(135deg, ${escapeHtml(c.bannerColor || '#0B5364')}, #136F84);">
+      <div class="campaign-banner-card" style="background: linear-gradient(135deg, ${SEC.sanitizeHexColor(c.bannerColor, '#0B5364')}, #136F84);">
         <div class="campaign-banner-content">
           <span class="campaign-banner-badge">${escapeHtml(c.badgeText || 'CAMPANHA')}</span>
           <h2>${escapeHtml(c.title)}</h2>
@@ -281,7 +283,8 @@
     const isOut = p.status === 'esgotado';
     const metaDetails = [p.dimensions, p.variants].filter(Boolean).join(' • ');
     const themeSvg = MODULES_API ? MODULES_API.renderThemeSvg(p.theme || 'cubo') : '';
-    const [imgW, imgH] = p.image ? getImageDimensions(p.image) : [605, 807];
+    const safeImg = SEC.sanitizeImageUrl(p.image);
+    const [imgW, imgH] = safeImg ? getImageDimensions(safeImg) : [605, 807];
     const altText = p.desc ? `${p.title} — ${p.desc}` : `${p.title} em impressão 3D`;
     const waProductMsg = `Olá! Tenho interesse na peça "${p.title}"${p.sku ? ` (${p.sku})` : ''} do Majú Lab 3D.`;
     const waProductUrl = buildWhatsAppUrl(CONFIG.whatsappPrimaryUrl, waProductMsg);
@@ -291,8 +294,8 @@
         <div class="card-badge">${badgeText}</div>
         <div class="card-image-box">
           <div class="product-img-wrapper">
-            ${p.image
-              ? `<img src="${escapeHtml(p.image)}" class="product-real-img" alt="${escapeHtml(altText)}" width="${imgW}" height="${imgH}" loading="lazy">`
+            ${safeImg
+              ? `<img src="${escapeHtml(safeImg)}" class="product-real-img" alt="${escapeHtml(altText)}" width="${imgW}" height="${imgH}" loading="lazy">`
               : themeSvg}
           </div>
           <button
@@ -411,10 +414,12 @@
     if (dom.emptyCartMsg) dom.emptyCartMsg.classList.add('is-hidden');
     if (dom.drawerFooter) dom.drawerFooter.classList.remove('is-hidden');
 
-    dom.cartItemsList.innerHTML = state.cart.map((item, index) => `
+    dom.cartItemsList.innerHTML = state.cart.map((item, index) => {
+      const safeItemImg = SEC.sanitizeImageUrl(item.image);
+      return `
       <div class="cart-item-row">
         <div class="cart-item-img">
-          ${item.image ? `<img src="${escapeHtml(item.image)}" class="cart-item-photo" alt="${escapeHtml(item.title)}" width="52" height="52">` : `<svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+          ${safeItemImg ? `<img src="${escapeHtml(safeItemImg)}" class="cart-item-photo" alt="${escapeHtml(item.title)}" width="52" height="52">` : `<svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
             <polygon points="20,5 34,14 34,30 20,38 6,30 6,14" fill="#0B5364" opacity="0.25"/>
             <text x="20" y="24" font-size="12" font-family="Fredoka" text-anchor="middle" fill="#0B5364" font-weight="bold">3D</text>
           </svg>`}
@@ -430,7 +435,8 @@
           </div>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     if (dom.cartSubtotal) dom.cartSubtotal.textContent = formatMoney(totals.subtotal);
     if (dom.cartFinalTotal) dom.cartFinalTotal.textContent = formatMoney(totals.totalAfterCoupon);
@@ -791,7 +797,7 @@
 
   // --- BUSCA RÁPIDA ---
   function handleSearch() {
-    const term = dom.searchInput ? dom.searchInput.value.trim().toLowerCase() : '';
+    const term = dom.searchInput ? SEC.sanitizeText(dom.searchInput.value, 80).toLowerCase() : '';
     if (!term) {
       applyCategoryFilter('all', true);
       return;
@@ -824,12 +830,12 @@
 
   // --- BRIEFING DE ENCOMENDA PERSONALIZADA ---
   async function handleCustomOrderSubmit() {
-    const name = document.getElementById('custom-name')?.value.trim() || '';
-    const theme = document.getElementById('custom-theme')?.value.trim() || '';
-    const size = document.getElementById('custom-size')?.value || '';
-    const deadline = document.getElementById('custom-deadline')?.value.trim() || '';
-    const notes = document.getElementById('custom-notes')?.value.trim() || '';
-    const refFile = dom.customRefFile?.files?.[0]?.name || '';
+    const name = SEC.sanitizeText(document.getElementById('custom-name')?.value, 80);
+    const theme = SEC.sanitizeText(document.getElementById('custom-theme')?.value, 160);
+    const size = SEC.sanitizeText(document.getElementById('custom-size')?.value, 60);
+    const deadline = SEC.sanitizeText(document.getElementById('custom-deadline')?.value, 80);
+    const notes = SEC.sanitizeText(document.getElementById('custom-notes')?.value, 800);
+    const refFile = SEC.sanitizeText(dom.customRefFile?.files?.[0]?.name, 120);
 
     if (!theme) {
       showToast('Informe o tema ou ideia desejada para o personalizado.', 'info');

@@ -27,8 +27,95 @@
     supabaseUrl: 'https://nyujlmquuasqngjzyeoa.supabase.co',
     supabaseAnonKey: 'sb_publishable_kuRn2pmUHBV7LOaDX6FQvA_7td60sPR',
     supabaseStorageBucket: 'product-images',
+    turnstileSiteKey: '',
     maxInstallments: 3
   });
 
+  const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+  function escapeHtml(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeText(text, maxLen = 500) {
+    return String(text || '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      .trim()
+      .slice(0, maxLen);
+  }
+
+  function sanitizeHexColor(color, fallback = '#0B5364') {
+    const val = String(color || '').trim();
+    return /^#[0-9a-f]{3,8}$/i.test(val) ? val : fallback;
+  }
+
+  function sanitizeId(id) {
+    return String(id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  }
+
+  function sanitizeImageUrl(url) {
+    const raw = String(url || '').trim();
+    if (!raw) return '';
+    if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-z0-9+/=]+$/i.test(raw)) {
+      return raw;
+    }
+    if (/^assets\/[a-z0-9/_-]+\.(jpg|jpeg|png|webp)$/i.test(raw) && !raw.includes('..')) {
+      return raw;
+    }
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.href;
+      }
+    } catch (e) {
+      return '';
+    }
+    return '';
+  }
+
+  async function validateImageFile(file) {
+    if (!file) return { ok: false, message: 'Nenhum arquivo selecionado.' };
+    if (file.size <= 0) return { ok: false, message: 'O arquivo selecionado está vazio.' };
+    if (file.size > MAX_IMAGE_BYTES) {
+      return { ok: false, message: 'A imagem excede 5MB. Escolha uma foto menor.' };
+    }
+    const declaredMime = String(file.type || '').toLowerCase();
+    if (declaredMime && !ALLOWED_IMAGE_MIME.includes(declaredMime)) {
+      return { ok: false, message: 'Formato inválido. Envie apenas imagens JPG, PNG ou WEBP.' };
+    }
+    try {
+      const buf = await file.slice(0, 12).arrayBuffer();
+      const b = new Uint8Array(buf);
+      if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) {
+        return { ok: true, mime: 'image/jpeg', ext: 'jpg' };
+      }
+      if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47 &&
+          b[4] === 0x0D && b[5] === 0x0A && b[6] === 0x1A && b[7] === 0x0A) {
+        return { ok: true, mime: 'image/png', ext: 'png' };
+      }
+      if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+          b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+        return { ok: true, mime: 'image/webp', ext: 'webp' };
+      }
+      return { ok: false, message: 'Assinatura de arquivo inválida. Use uma imagem JPG, PNG ou WEBP real.' };
+    } catch (e) {
+      return { ok: false, message: 'Não foi possível validar o arquivo de imagem.' };
+    }
+  }
+
   global.MAJU_CONFIG = COMPANY_CONFIG;
+  global.MAJU_SECURITY = Object.freeze({
+    escapeHtml,
+    sanitizeText,
+    sanitizeHexColor,
+    sanitizeId,
+    sanitizeImageUrl,
+    validateImageFile
+  });
 })(window);
