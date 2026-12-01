@@ -25,7 +25,7 @@
   let currentView = 'products';
   let categoryOpenedFromProduct = false;
   let eventsInitialized = false;
-  let turnstileWidgetId = null;
+  let adminTurnstile = null;
 
   function escapeHtml(text) {
     return SEC.escapeHtml(text);
@@ -89,29 +89,8 @@
   }
 
   function initAdminTurnstile() {
-    const siteKey = String(CONFIG.turnstileSiteKey || '').trim();
-    const slot = document.getElementById('admin-turnstile-container');
-    if (!siteKey || !slot) return;
-    slot.style.display = 'flex';
-    slot.style.justifyContent = 'center';
-
-    const renderWidget = () => {
-      if (!window.turnstile || turnstileWidgetId !== null) return;
-      turnstileWidgetId = window.turnstile.render(slot, { sitekey: siteKey, theme: 'light' });
-    };
-
-    if (window.turnstile) {
-      renderWidget();
-      return;
-    }
-    if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
-      const s = document.createElement('script');
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      s.async = true;
-      s.defer = true;
-      s.onload = renderWidget;
-      document.head.appendChild(s);
-    }
+    if (adminTurnstile || typeof SEC.mountTurnstile !== 'function') return;
+    adminTurnstile = SEC.mountTurnstile(document.getElementById('admin-turnstile-container'));
   }
 
   async function handleGateLogin() {
@@ -120,12 +99,9 @@
     const passVal = document.getElementById('gate-password')?.value || '';
     const errorEl = document.getElementById('auth-gate-error');
     const submitBtn = document.querySelector('#admin-gate-form button[type="submit"]');
-    const siteKey = String(CONFIG.turnstileSiteKey || '').trim();
-    const captchaToken = (siteKey && window.turnstile && turnstileWidgetId !== null)
-      ? window.turnstile.getResponse(turnstileWidgetId)
-      : undefined;
+    const captchaToken = adminTurnstile?.enabled ? adminTurnstile.getToken() : undefined;
 
-    if (siteKey && !captchaToken) {
+    if (adminTurnstile?.enabled && !captchaToken) {
       if (errorEl) {
         errorEl.style.display = 'block';
         errorEl.textContent = 'Complete a verificação de segurança antes de entrar.';
@@ -144,9 +120,7 @@
       const fn = AUTH_API.loginAsync || AUTH_API.login;
       const res = await fn.call(AUTH_API, idVal, passVal, captchaToken);
       if (!res.ok) {
-        if (window.turnstile && turnstileWidgetId !== null) {
-          window.turnstile.reset(turnstileWidgetId);
-        }
+        adminTurnstile?.reset();
         if (errorEl) {
           errorEl.style.display = 'block';
           errorEl.textContent = res.message || 'E-mail ou senha inválidos.';

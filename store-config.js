@@ -27,7 +27,7 @@
     supabaseUrl: 'https://nyujlmquuasqngjzyeoa.supabase.co',
     supabaseAnonKey: 'sb_publishable_kuRn2pmUHBV7LOaDX6FQvA_7td60sPR',
     supabaseStorageBucket: 'product-images',
-    turnstileSiteKey: '',
+    turnstileSiteKey: '0x4AAAAAAGagGjKE7GmHhoN6',
     maxInstallments: 3
   });
 
@@ -109,6 +109,53 @@
     }
   }
 
+  const turnstileQueue = [];
+  let turnstileScriptLoading = false;
+
+  function loadTurnstileApi(cb) {
+    if (global.turnstile) {
+      cb();
+      return;
+    }
+    turnstileQueue.push(cb);
+    if (turnstileScriptLoading) return;
+    turnstileScriptLoading = true;
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.defer = true;
+    s.onload = () => {
+      while (turnstileQueue.length) {
+        const fn = turnstileQueue.shift();
+        try { fn(); } catch (e) { /* ignora falha de callback */ }
+      }
+    };
+    document.head.appendChild(s);
+  }
+
+  function mountTurnstile(containerEl) {
+    const siteKey = String(COMPANY_CONFIG.turnstileSiteKey || '').trim();
+    if (!siteKey || !containerEl) {
+      return { enabled: false, getToken: () => undefined, reset: () => {} };
+    }
+    containerEl.style.display = 'flex';
+    containerEl.style.justifyContent = 'center';
+    let widgetId = null;
+
+    loadTurnstileApi(() => {
+      if (!global.turnstile || widgetId !== null) return;
+      widgetId = global.turnstile.render(containerEl, { sitekey: siteKey, theme: 'light' });
+    });
+
+    return {
+      enabled: true,
+      getToken: () => (global.turnstile && widgetId !== null) ? global.turnstile.getResponse(widgetId) : '',
+      reset: () => {
+        if (global.turnstile && widgetId !== null) global.turnstile.reset(widgetId);
+      }
+    };
+  }
+
   global.MAJU_CONFIG = COMPANY_CONFIG;
   global.MAJU_SECURITY = Object.freeze({
     escapeHtml,
@@ -116,6 +163,7 @@
     sanitizeHexColor,
     sanitizeId,
     sanitizeImageUrl,
-    validateImageFile
+    validateImageFile,
+    mountTurnstile
   });
 })(window);

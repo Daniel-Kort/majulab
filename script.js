@@ -54,7 +54,9 @@
     activeFilter: 'all',
     appliedCoupon: null,
     activeDialog: null,
-    lastFocusedElement: null
+    lastFocusedElement: null,
+    loginTurnstile: null,
+    registerTurnstile: null
   };
 
   const dom = {
@@ -961,8 +963,19 @@
     }
   }
 
+  function ensureStoreTurnstile() {
+    if (typeof SEC.mountTurnstile !== 'function') return;
+    if (!state.loginTurnstile) {
+      state.loginTurnstile = SEC.mountTurnstile(document.getElementById('login-turnstile-container'));
+    }
+    if (!state.registerTurnstile) {
+      state.registerTurnstile = SEC.mountTurnstile(document.getElementById('register-turnstile-container'));
+    }
+  }
+
   function openAccountModal() {
     showAuthError('');
+    ensureStoreTurnstile();
     renderAccountModalView();
     openDialog(dom.accountModalOverlay, dom.closeAccountModalBtn);
   }
@@ -973,12 +986,20 @@
 
   async function handleLoginSubmit() {
     if (!AUTH_API) return;
-    const identifier = document.getElementById('login-identifier')?.value || '';
+    const identifier = SEC.sanitizeText(document.getElementById('login-identifier')?.value, 160);
     const password = document.getElementById('login-password')?.value || '';
+    const captchaToken = state.loginTurnstile?.enabled ? state.loginTurnstile.getToken() : undefined;
+
+    if (state.loginTurnstile?.enabled && !captchaToken) {
+      showAuthError('Complete a verificação de segurança antes de entrar.');
+      return;
+    }
+
     const fn = AUTH_API.loginAsync || AUTH_API.login;
-    const res = await fn(identifier, password);
+    const res = await fn(identifier, password, captchaToken);
 
     if (!res.ok) {
+      state.loginTurnstile?.reset();
       showAuthError(res.message);
       return;
     }
@@ -999,14 +1020,21 @@
 
   async function handleRegisterSubmit() {
     if (!AUTH_API) return;
-    const name = document.getElementById('reg-name')?.value || '';
-    const email = document.getElementById('reg-email')?.value || '';
-    const phone = document.getElementById('reg-phone')?.value || '';
+    const name = SEC.sanitizeText(document.getElementById('reg-name')?.value, 120);
+    const email = SEC.sanitizeText(document.getElementById('reg-email')?.value, 160);
+    const phone = SEC.sanitizeText(document.getElementById('reg-phone')?.value, 30);
     const password = document.getElementById('reg-password')?.value || '';
+    const captchaToken = state.registerTurnstile?.enabled ? state.registerTurnstile.getToken() : undefined;
+
+    if (state.registerTurnstile?.enabled && !captchaToken) {
+      showAuthError('Complete a verificação de segurança antes de criar sua conta.');
+      return;
+    }
 
     const fn = AUTH_API.registerCustomerAsync || AUTH_API.registerCustomer;
-    const res = await fn({ name, email, phone, password });
+    const res = await fn({ name, email, phone, password, captchaToken });
     if (!res.ok) {
+      state.registerTurnstile?.reset();
       showAuthError(res.message);
       return;
     }
