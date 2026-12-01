@@ -349,29 +349,29 @@
 
       return `
         <tr>
-          <td>
+          <td class="td-media-cell" data-label="Foto">
             <div class="table-product-icon">${iconContent}</div>
           </td>
-          <td>
+          <td class="td-title-cell" data-label="Peça 3D / SKU">
             <div class="table-product-title">${escapeHtml(p.title)}</div>
             <div class="table-product-sub">${escapeHtml(subInfo || 'PLA Premium')}</div>
           </td>
-          <td>
+          <td data-label="Categoria">
             <span class="badge-category">${escapeHtml(catName)}</span>
           </td>
-          <td>
+          <td data-label="Preço Anterior">
             <span class="price-normal">${oldPriceNum > priceNum ? formatMoney(oldPriceNum) : '-'}</span>
           </td>
-          <td>
+          <td data-label="Preço Venda">
             <span class="price-promo">${formatMoney(priceNum)}</span>
           </td>
-          <td>
+          <td data-label="Selo">
             <span class="badge-pill">${escapeHtml(p.badge || '3D')}</span>
           </td>
-          <td>
+          <td data-label="Status">
             ${getStatusBadge(p.status || 'pronta_entrega')}
           </td>
-          <td>
+          <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
               <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openEditModal(${Number(p.id)})" title="Editar Produto">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -610,12 +610,12 @@
       const count = products.filter(p => p.category === c.slug).length;
       return `
         <tr>
-          <td><span class="color-dot-swatch" style="background:${escapeHtml(c.color || '#0B5364')};"></span></td>
-          <td><strong>${escapeHtml(c.name)}</strong></td>
-          <td><code>${escapeHtml(c.slug)}</code></td>
-          <td>${escapeHtml(c.description || '-')}</td>
-          <td>${count} produto(s)</td>
-          <td>
+          <td data-label="Cor"><span class="color-dot-swatch" style="background:${escapeHtml(c.color || '#0B5364')};"></span></td>
+          <td data-label="Categoria"><strong>${escapeHtml(c.name)}</strong></td>
+          <td data-label="Slug"><code>${escapeHtml(c.slug)}</code></td>
+          <td data-label="Descrição">${escapeHtml(c.description || '-')}</td>
+          <td data-label="Produtos">${count} produto(s)</td>
+          <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
               <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCategoryModal(false, '${escapeHtml(c.id)}')" title="Editar Categoria">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -744,25 +744,25 @@
 
       return `
         <tr>
-          <td>
+          <td data-label="Pedido / Data">
             <div class="table-product-title">${escapeHtml(o.id)}</div>
             <div class="table-product-sub">Confirmado em ${escapeHtml(o.confirmedAt)}</div>
           </td>
-          <td>
+          <td data-label="Cliente / WhatsApp">
             <div class="table-product-title">${escapeHtml(o.customerName)}</div>
             <div class="table-product-sub">${escapeHtml(o.customerPhone)}</div>
             ${o.notes ? `<div class="table-product-sub">Obs: ${escapeHtml(o.notes)}</div>` : ''}
           </td>
-          <td>
+          <td data-label="Itens Confirmados">
             <ul class="order-items-mini-list">${itemsSummary}</ul>
           </td>
-          <td>
+          <td data-label="Pagamento / Total">
             <span class="order-payment-pill">${escapeHtml(payLabel)}</span>
             <div class="price-promo">${formatMoney(o.total)}</div>
             ${o.pixTotal && o.pixTotal < o.total ? `<div class="table-product-sub">Pix: ${formatMoney(o.pixTotal)}</div>` : ''}
             ${o.couponCode ? `<div class="table-product-sub">Cupom: ${escapeHtml(o.couponCode)}</div>` : ''}
           </td>
-          <td>
+          <td data-label="Status">
             <select class="order-status-select" aria-label="Status do pedido ${escapeHtml(o.id)}" onchange="window.adminApp.handleOrderStatusChange('${escapeHtml(o.id)}', this.value)">
               <option value="confirmado" ${o.status === 'confirmado' ? 'selected' : ''}>Confirmado</option>
               <option value="em_producao" ${o.status === 'em_producao' ? 'selected' : ''}>Em Produção</option>
@@ -771,7 +771,7 @@
               <option value="cancelado" ${o.status === 'cancelado' ? 'selected' : ''}>Cancelado</option>
             </select>
           </td>
-          <td>
+          <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
               ${cleanDigits.length >= 10 ? `<a href="https://wa.me/${escapeHtml(waTarget)}?text=${waReplyText}" target="_blank" rel="noopener noreferrer" class="action-btn order-wa-mini-btn" title="Chamar cliente no WhatsApp">WA</a>` : ''}
               <button type="button" class="action-btn delete-btn" onclick="window.adminApp.removeConfirmedOrder('${escapeHtml(o.id)}')" title="Remover Pedido">
@@ -826,15 +826,15 @@
 
     tbody.innerHTML = themes.map(t => `
       <tr>
-        <td><div class="table-product-icon">${MODULES_API.renderThemeSvg(t.slug, 36)}</div></td>
-        <td><strong>${escapeHtml(t.name)}</strong></td>
-        <td>${escapeHtml(shapeNames[t.shape] || t.shape)}</td>
-        <td>
+        <td class="td-media-cell" data-label="Prévia"><div class="table-product-icon">${MODULES_API.renderThemeSvg(t.slug, 36)}</div></td>
+        <td data-label="Tema"><strong>${escapeHtml(t.name)}</strong></td>
+        <td data-label="Forma">${escapeHtml(shapeNames[t.shape] || t.shape)}</td>
+        <td data-label="Cores">
           <span class="color-dot-swatch" style="background:${escapeHtml(t.primaryColor)};"></span>
           <span class="color-dot-swatch" style="background:${escapeHtml(t.accentColor)};"></span>
         </td>
-        <td>${escapeHtml(t.description || '-')}</td>
-        <td>
+        <td data-label="Descrição">${escapeHtml(t.description || '-')}</td>
+        <td class="td-actions-cell" data-label="Ações">
           <div class="action-buttons-group">
             <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openThemeModal(false, '${escapeHtml(t.id)}')" title="Editar Tema">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -939,15 +939,15 @@
 
       return `
         <tr>
-          <td>
+          <td data-label="Campanha">
             <div class="table-product-title">${escapeHtml(c.title)}</div>
             <div class="table-product-sub">${escapeHtml(c.subtitle || '-')}</div>
           </td>
-          <td><span class="badge-pill" style="background:${escapeHtml(c.bannerColor)};color:#FFF;">${escapeHtml(c.badgeText)}</span></td>
-          <td>${escapeHtml(catName)}</td>
-          <td>${escapeHtml(period)}</td>
-          <td><span class="status-pill ${statusCls}">${statusLabel}</span></td>
-          <td>
+          <td data-label="Selo"><span class="badge-pill" style="background:${escapeHtml(c.bannerColor)};color:#FFF;">${escapeHtml(c.badgeText)}</span></td>
+          <td data-label="Categoria">${escapeHtml(catName)}</td>
+          <td data-label="Período">${escapeHtml(period)}</td>
+          <td data-label="Status"><span class="status-pill ${statusCls}">${statusLabel}</span></td>
+          <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
               <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openCampaignModal('${escapeHtml(c.id)}')" title="Editar Campanha">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -1071,13 +1071,13 @@
 
       return `
         <tr>
-          <td><strong>${escapeHtml(d.name)}</strong></td>
-          <td><span class="badge-category">${escapeHtml(typeLabels[d.type] || d.type)}</span></td>
-          <td>${targetText}</td>
-          <td><strong class="price-promo">${escapeHtml(valText)}</strong></td>
-          <td>${escapeHtml(minText)}</td>
-          <td><span class="status-pill ${statusCls}">${d.status === 'ativo' ? 'Ativo' : 'Inativo'}</span></td>
-          <td>
+          <td data-label="Regra"><strong>${escapeHtml(d.name)}</strong></td>
+          <td data-label="Tipo"><span class="badge-category">${escapeHtml(typeLabels[d.type] || d.type)}</span></td>
+          <td data-label="Código / Alvo">${targetText}</td>
+          <td data-label="Valor"><strong class="price-promo">${escapeHtml(valText)}</strong></td>
+          <td data-label="Mínimo">${escapeHtml(minText)}</td>
+          <td data-label="Status"><span class="status-pill ${statusCls}">${d.status === 'ativo' ? 'Ativo' : 'Inativo'}</span></td>
+          <td class="td-actions-cell" data-label="Ações">
             <div class="action-buttons-group">
               <button type="button" class="action-btn edit-btn" onclick="window.adminApp.openDiscountModal('${escapeHtml(d.id)}')" title="Editar Desconto">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
