@@ -305,6 +305,50 @@
     }
   }
 
+  function translateAuthError(error, fallback) {
+    const raw = String(error?.message || '').toLowerCase();
+    const code = String(error?.code || '').toLowerCase();
+
+    if (
+      code === 'over_email_send_rate_limit' ||
+      raw.includes('email rate limit exceeded') ||
+      raw.includes('email rate limit')
+    ) {
+      return 'Limite de envio de e-mails atingido no momento. Aguarde alguns minutos e tente novamente.';
+    }
+    if (
+      code === 'over_request_rate_limit' ||
+      error?.status === 429 ||
+      raw.includes('too many requests') ||
+      raw.includes('rate limit')
+    ) {
+      return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+    }
+    if (
+      code === 'user_already_exists' ||
+      raw.includes('user already registered') ||
+      raw.includes('already been registered')
+    ) {
+      return 'Este e-mail já está cadastrado. Tente entrar na sua conta.';
+    }
+    if (code === 'email_not_confirmed' || raw.includes('email not confirmed')) {
+      return 'Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada ou spam.';
+    }
+    if (raw.includes('invalid login credentials') || code === 'invalid_credentials') {
+      return 'E-mail ou senha inválidos.';
+    }
+    if (raw.includes('unable to validate email') || raw.includes('invalid email')) {
+      return 'Endereço de e-mail inválido. Confira o texto digitado.';
+    }
+    if (raw.includes('password should be at least') || code === 'weak_password') {
+      return 'A senha deve ter pelo menos 6 caracteres.';
+    }
+    if (raw.includes('captcha') || code === 'captcha_failed') {
+      return 'Falha na verificação de segurança. Complete o desafio novamente.';
+    }
+    return fallback;
+  }
+
   async function signIn(email, password, captchaToken) {
     const client = getClient();
     if (!client) return { ok: false, message: 'Supabase não configurado.' };
@@ -326,7 +370,7 @@
     const { data, error } = await client.auth.signInWithPassword(payload);
 
     if (error || !data?.user) {
-      return { ok: false, message: 'E-mail ou senha inválidos.' };
+      return { ok: false, message: translateAuthError(error, 'E-mail ou senha inválidos.') };
     }
 
     const session = await buildSessionFromUser(client, data.user);
@@ -358,7 +402,7 @@
     });
 
     if (error) {
-      return { ok: false, message: error.message || 'Não foi possível criar sua conta.' };
+      return { ok: false, message: translateAuthError(error, 'Não foi possível criar sua conta.') };
     }
 
     if (!data?.session && data?.user) {
